@@ -71,6 +71,13 @@ npm run cf:deploy
 ```
 *(Si ya tienes la carpeta limpia creada: `git pull origin main && npm ci && npm run cf:deploy`).*
 
+> **Tip si despliegas desde Windows PowerShell:** OpenNext pide localmente una cadena de referencia para emular Hyperdrive antes de subir (NO se sube a Cloudflare; en producción siempre usa el Hyperdrive real `0c70c916...`):
+> ```powershell
+> npm run cf:build
+> $env:CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE='postgres://localhost:5432/postgres'
+> .\node_modules\.bin\opennextjs-cloudflare deploy -- --keep-vars
+> ```
+
 ### Paso 3 — Verificar en vivo
 1. Abrir `https://www.serviciosraq.com` y comprobar que cargan el nuevo logo **RAQ F2**, la banda **Aliado Comercial Oficial `inter`**, **PorTi / RondaSegura / RAQlive**, servicios y **Proyectos Reales**.
 2. Abrir `https://www.serviciosraq.com/admin`, iniciar sesión con `ACCESS_KEY` y verificar las 6 pestañas del editor (y pulsar **Guardar Cambios** para fijar `schemaVersion: 2` en Postgres si es la primera actualización desde la web anterior).
