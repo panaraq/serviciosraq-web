@@ -1,11 +1,16 @@
 import React from 'react';
 
-export function RaqLogoF2({ className = 'h-9 w-auto' }: { className?: string }) {
+// Atributos width/height explícitos + aspect-ratio garantizan render exacto en Safari iOS (WebKit)
+// sin que el SVG se expanda a 300px ni colapse dentro de contenedores flex.
+export function RaqLogoF2({ className = 'w-[88px] h-[36px]' }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
+      width="467"
+      height="190"
       viewBox="10 10 467 190"
-      className={className}
+      preserveAspectRatio="xMidYMid meet"
+      className={`shrink-0 block ${className}`}
       aria-label="RAQ Servicios"
       role="img"
     >
@@ -30,13 +35,21 @@ export function RaqLogoF2({ className = 'h-9 w-auto' }: { className?: string }) 
   );
 }
 
-export function InterAllyLogo({ className = 'h-6 w-auto' }: { className?: string }) {
+export function InterAllyLogo({ className = 'w-[68px] h-[24px]' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 84 30" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="Inter">
+    <svg
+      width="88"
+      height="30"
+      viewBox="0 0 88 30"
+      preserveAspectRatio="xMidYMid meet"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`shrink-0 block ${className}`}
+      aria-label="Inter"
+    >
       <text
-        x="0"
+        x="1"
         y="24"
-        fontFamily="var(--font-geom), Geom, Arial, sans-serif"
+        fontFamily="'Geom', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif"
         fontWeight="800"
         fontSize="27"
         letterSpacing="-1.2"
@@ -44,8 +57,7 @@ export function InterAllyLogo({ className = 'h-6 w-auto' }: { className?: string
       >
         inter
       </text>
-      <circle cx="4.5" cy="4.2" r="2.8" fill="#00AEEF" />
+      <circle cx="5.5" cy="4.2" r="2.8" fill="#00AEEF" />
     </svg>
   );
 }
-

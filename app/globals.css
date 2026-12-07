@@ -9,8 +9,8 @@
 }
 
 @theme {
-  --font-sans: "Geom", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Geom", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Geom", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geom", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
   --color-raq-orange: #ff4d00;
   --color-raq-carbon: #0d0e12;
   --color-raq-panel: #14151b;
@@ -18,14 +18,63 @@
 }
 
 :root {
-  --font-geom: "Geom", ui-sans-serif, system-ui, sans-serif;
+  --font-geom: "Geom", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
+  color-scheme: dark;
 }
 
+html,
 body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background-color: #0d0e12;
   color: #ffffff;
   font-family: var(--font-geom);
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Fallbacks explícitos rgba() para Safari iOS 15/16 antiguos donde color-mix() no está soportado */
+.raq-glass {
+  background-color: rgba(16, 17, 22, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.raq-nav {
+  background-color: rgba(13, 14, 18, 0.9);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.raq-card {
+  background: linear-gradient(180deg, #161820 0%, #121318 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.raq-card-featured {
+  background: linear-gradient(180deg, #121e2d 0%, #121318 75%);
+  border: 1px solid rgba(0, 174, 239, 0.45);
+}
+
+.raq-pill-orange {
+  background-color: rgba(255, 77, 0, 0.15);
+  border: 1px solid rgba(255, 77, 0, 0.42);
+  color: #ff7e47;
+}
+
+.raq-pill-cyan {
+  background-color: rgba(0, 174, 239, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #38bdf8;
+}
+
+.raq-pill-emerald {
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  color: #34d399;
 }
 
 select option {

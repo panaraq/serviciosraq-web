@@ -231,7 +231,7 @@ export default function LandingEditor() {
       <header className="sticky top-0 z-40 bg-[#0D0E12]/90 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <RaqLogoF2 className="h-8 w-auto" />
+            <RaqLogoF2 className="w-[78px] h-[32px]" />
             <div className="border-l border-white/15 pl-4">
               <div className="text-xs font-extrabold uppercase tracking-widest text-[#FF7E47]">
                 Editor Web · /admin

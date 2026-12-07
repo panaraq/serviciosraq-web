@@ -34,7 +34,7 @@ export default function LoginForm() {
       <div className="max-w-md w-full space-y-7">
         <div className="text-center space-y-3">
           <div className="flex justify-center">
-            <RaqLogoF2 className="h-14 w-auto" />
+            <RaqLogoF2 className="w-[138px] h-[56px]" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white">Panel Administrador</h1>
           <p className="text-sm text-zinc-400">
