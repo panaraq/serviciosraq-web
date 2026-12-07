@@ -1,535 +1,1046 @@
 'use client';
 
-// Editor del contenido de la web (traído desde RAQtools /superadmin/landing, sesión 2026-09-30).
-
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { getLandingData, updateLandingData } from '@/actions/landing.actions';
+import { logout } from '@/actions/auth.actions';
 import {
-  Save, Loader2, Globe, Camera, Zap, Laptop, ShieldCheck,
-  Wifi, Upload, Monitor, Server, Database, Cpu, Smartphone,
-  Eye, EyeOff, ChevronDown,
-  Printer, HardDrive, Router, Wrench, Headphones,
-  Cable, CircuitBoard, Plug, ScanLine, Cctv,
+  Save,
+  Loader2,
+  Globe,
+  Camera,
+  Laptop,
+  ShieldCheck,
+  Wifi,
+  Upload,
+  Monitor,
+  Server,
+  Database,
+  Cpu,
+  Smartphone,
+  Printer,
+  HardDrive,
+  Router,
+  Wrench,
+  Headphones,
+  Cable,
+  CircuitBoard,
+  Plug,
+  ScanLine,
+  Cctv,
+  LogOut,
+  ExternalLink,
+  Layers,
+  Sparkles,
+  Phone,
+  RotateCcw,
   type LucideIcon,
 } from 'lucide-react';
-import { DEFAULT_DATA, type LandingData, type LandingService } from '@/lib/landing-defaults';
+import { DEFAULT_DATA, type LandingData } from '@/lib/landing-defaults';
+import { RaqLogoF2 } from '@/components/BrandMarks';
 
-// All available icons for service cards
-const ICON_OPTIONS = [
-  { value: 'Laptop',      label: 'Laptop',              Icon: Laptop },
-  { value: 'Monitor',     label: 'PC / Escritorio',     Icon: Monitor },
-  { value: 'Smartphone',  label: 'Smartphone / Móvil',  Icon: Smartphone },
-  { value: 'ShieldCheck', label: 'Seguridad / Shield',   Icon: ShieldCheck },
-  { value: 'Cctv',        label: 'CCTV / Vigilancia',    Icon: Cctv },
-  { value: 'Wifi',        label: 'WiFi / Fibra',         Icon: Wifi },
-  { value: 'Router',      label: 'Router / Internet',    Icon: Router },
-  { value: 'Camera',      label: 'Cámara / Foto',        Icon: Camera },
-  { value: 'Cpu',         label: 'CPU / Procesador',     Icon: Cpu },
-  { value: 'CircuitBoard',label: 'Electrónica / Placa',  Icon: CircuitBoard },
-  { value: 'Server',      label: 'Servidor / Rack',      Icon: Server },
-  { value: 'Database',    label: 'Base de datos / TI',   Icon: Database },
-  { value: 'Printer',     label: 'Impresora',            Icon: Printer },
-  { value: 'HardDrive',   label: 'Disco / Almacenamiento', Icon: HardDrive },
-  { value: 'Wrench',      label: 'Reparación / Taller',  Icon: Wrench },
-  { value: 'Headphones',  label: 'Audio / Soporte',      Icon: Headphones },
-  { value: 'Cable',       label: 'Cableado / Instalación', Icon: Cable },
-  { value: 'Plug',        label: 'Energía / UPS',        Icon: Plug },
-  { value: 'ScanLine',    label: 'Punto de Venta / POS', Icon: ScanLine },
+const ICON_OPTIONS: { value: string; label: string; Icon: LucideIcon }[] = [
+  { value: 'Wifi', label: 'Fibra / WiFi', Icon: Wifi },
+  { value: 'Router', label: 'Router / MikroTik', Icon: Router },
+  { value: 'Cctv', label: 'CCTV / Cámaras', Icon: Cctv },
+  { value: 'ShieldCheck', label: 'Seguridad / Acceso', Icon: ShieldCheck },
+  { value: 'Cable', label: 'Cableado / Rack', Icon: Cable },
+  { value: 'Laptop', label: 'Laptop / Soporte', Icon: Laptop },
+  { value: 'Plug', label: 'Energía / UPS', Icon: Plug },
+  { value: 'Smartphone', label: 'App / Alarmas', Icon: Smartphone },
+  { value: 'Server', label: 'Servidores / Consultoría', Icon: Server },
+  { value: 'Monitor', label: 'PC / Escritorio', Icon: Monitor },
+  { value: 'Camera', label: 'Cámara', Icon: Camera },
+  { value: 'Cpu', label: 'Procesador / Domótica', Icon: Cpu },
+  { value: 'CircuitBoard', label: 'Electrónica', Icon: CircuitBoard },
+  { value: 'Database', label: 'Base de Datos', Icon: Database },
+  { value: 'Printer', label: 'Impresora', Icon: Printer },
+  { value: 'HardDrive', label: 'Almacenamiento', Icon: HardDrive },
+  { value: 'Wrench', label: 'Reparación', Icon: Wrench },
+  { value: 'Headphones', label: 'Soporte Remoto', Icon: Headphones },
+  { value: 'ScanLine', label: 'QR / Control', Icon: ScanLine },
 ];
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  Laptop, ShieldCheck, Wifi, Camera, Cpu, Monitor, Smartphone, Server, Database,
-  Printer, HardDrive, Router, Wrench, Headphones, Cable, CircuitBoard, Plug, ScanLine, Cctv,
-};
+type TabKey = 'hero' | 'inter' | 'platforms' | 'services' | 'projects' | 'contact';
 
-// Toggle switch component
 function Toggle({ active, onChange }: { active: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!active)}
-      className={`relative w-14 h-7 rounded-full transition-all duration-300 focus:outline-none ${
-        active ? 'bg-orange-500 shadow-lg shadow-orange-500/30' : 'bg-white/10'
+      className={`relative w-12 h-6 rounded-full transition-all duration-200 focus:outline-none ${
+        active ? 'bg-[#FF4D00] shadow-md shadow-[#FF4D00]/30' : 'bg-white/15'
       }`}
     >
-      <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-md transition-all duration-300 ${
-        active ? 'left-8' : 'left-1'
-      }`} />
+      <span
+        className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all duration-200 ${
+          active ? 'left-6' : 'left-0.5'
+        }`}
+      />
     </button>
   );
 }
 
+// Comprime imágenes en el navegador antes de subirlas (mantiene Postgres ligero y carga rapidísima)
+async function compressImageFile(file: File, maxWidth = 960, quality = 0.82): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(file);
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return resolve(file);
+          resolve(new File([blob], 'proyecto.jpg', { type: 'image/jpeg' }));
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
 export default function LandingEditor() {
+  const router = useRouter();
   const [data, setData] = useState<LandingData>(DEFAULT_DATA);
+  const [tab, setTab] = useState<TabKey>('platforms');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-  const [logoPreview, setLogoPreview] = useState<string>('/servicios-raq.png');
-  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingId, setUploadingId] = useState<number | 'logo' | null>(null);
+  const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     getLandingData().then((res) => {
       setData(res);
-      if (res?.logoBase64) setLogoPreview(res.logoBase64);
       setLoading(false);
     });
   }, []);
 
-  const handleLogoUpload = async (file: File) => {
-    if (!file) return;
-    setUploadingLogo(true);
-    const reader = new FileReader();
-    reader.onload = (e) => setLogoPreview(e.target?.result as string);
-    reader.readAsDataURL(file);
+  const flash = (type: 'ok' | 'err', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 4500);
+  };
 
+  const handleSave = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setSaving(true);
+    const res = await updateLandingData({ ...data, schemaVersion: 2 });
+    if (res.success) {
+      flash('ok', 'Cambios guardados y publicados en serviciosraq.com.');
+    } else {
+      flash('err', res.error || 'No se pudieron guardar los cambios.');
+    }
+    setSaving(false);
+  };
+
+  const handleLogoUpload = async (file: File) => {
+    setUploadingId('logo');
     const formData = new FormData();
     formData.append('logo', file);
     try {
       const res = await fetch('/api/upload-logo', { method: 'POST', body: formData });
       const result = await res.json();
-      if (result.success) {
-        if (result.dataUrl) {
-          setLogoPreview(result.dataUrl);
-          // FIX: sync logoBase64 into data so "Guardar Cambios" preserves it
-          setData((prev) => ({ ...prev, logoBase64: result.dataUrl }));
-        }
-        setMessage('✅ Logo guardado permanentemente en la base de datos.');
-        setTimeout(() => setMessage(''), 5000);
+      if (result.success && result.dataUrl) {
+        setData((prev) => ({
+          ...prev,
+          useOfficialVectorLogo: false,
+          logoBase64: result.dataUrl,
+        }));
+        flash('ok', 'Logo personalizado subido. Recuerda pulsar "Guardar Cambios".');
       } else {
-        setMessage(`❌ ${result.error}`);
+        flash('err', result.error || 'Error al subir el logo.');
       }
     } catch {
-      setMessage('❌ Error de conexión al subir el logo.');
+      flash('err', 'Error de conexión al subir el logo.');
     }
-    setUploadingLogo(false);
+    setUploadingId(null);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    const res = await updateLandingData(data);
-    if (res.success) {
-      setMessage('✅ ¡Configuración guardada con éxito!');
-      setTimeout(() => setMessage(''), 3000);
-    } else {
-      setMessage(`❌ ${res.error || 'Error al guardar.'}`);
+  const handleProjectPhotoUpload = async (postId: number, rawFile: File) => {
+    setUploadingId(postId);
+    try {
+      const compressed = await compressImageFile(rawFile);
+      const formData = new FormData();
+      formData.append('image', compressed);
+      const res = await fetch('/api/upload-project-image', { method: 'POST', body: formData });
+      const result = await res.json();
+      if (result.success && result.dataUrl) {
+        setData((prev) => ({
+          ...prev,
+          instagramPosts: prev.instagramPosts.map((p) =>
+            p.id === postId ? { ...p, imageUrl: result.dataUrl } : p
+          ),
+        }));
+        flash('ok', 'Foto cargada y optimizada. Pulsa "Guardar Cambios" para publicarla.');
+      } else {
+        flash('err', result.error || 'Error al subir la foto.');
+      }
+    } catch {
+      flash('err', 'Error de conexión al procesar la imagen.');
     }
-    setSaving(false);
+    setUploadingId(null);
   };
 
-  const updateService = <K extends keyof LandingService>(index: number, field: K, value: LandingService[K]) => {
-    const newServices = [...data.services];
-    newServices[index] = { ...newServices[index], [field]: value };
-    setData({ ...data, services: newServices });
+  const handleLogout = async () => {
+    await logout();
+    router.push('/admin');
+    router.refresh();
   };
 
-  const updateServiceItem = (sIdx: number, iIdx: number, value: string) => {
-    const newServices = [...data.services];
-    const newItems = [...newServices[sIdx].items];
-    newItems[iIdx] = value;
-    newServices[sIdx] = { ...newServices[sIdx], items: newItems };
-    setData({ ...data, services: newServices });
-  };
+  const inputCls =
+    'w-full bg-[#0D0E12] border border-white/12 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#FF4D00] focus:outline-none transition-colors';
+  const labelCls = 'block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5';
 
-  if (loading) return (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <Loader2 className="animate-spin text-orange-500" size={40} />
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0D0E12] flex items-center justify-center text-white gap-3">
+        <Loader2 className="animate-spin text-[#FF4D00]" size={24} />
+        <span className="font-bold">Cargando editor RAQ...</span>
+      </div>
+    );
+  }
 
-  const activeCount = data.services.filter((s) => s.active !== false).length;
+  const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'platforms', label: 'Plataformas Propias', icon: <Layers size={15} /> },
+    { key: 'hero', label: 'Hero y Marca', icon: <Sparkles size={15} /> },
+    { key: 'inter', label: 'Alianza Inter', icon: <Globe size={15} /> },
+    { key: 'services', label: 'Servicios (9)', icon: <Wrench size={15} /> },
+    { key: 'projects', label: 'Proyectos y Fotos', icon: <Camera size={15} /> },
+    { key: 'contact', label: 'Oficina y Contacto', icon: <Phone size={15} /> },
+  ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto pb-40">
-
-      {/* ── STICKY HEADER ── */}
-      <div className="flex items-center justify-between mb-10 sticky top-14 bg-[#0a0a0a]/90 backdrop-blur-md py-4 z-40 border-b border-white/5">
-        <div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-tighter">Editor de Web Pública</h1>
-          <p className="text-gray-500 text-xs mt-1">
-            <span className="text-orange-500 font-black">{activeCount}</span> de {data.services?.length || 0} servicios activos en la web
-          </p>
-        </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white px-8 py-3 rounded-2xl font-black uppercase tracking-widest transition-all disabled:opacity-50 shadow-xl shadow-orange-600/20 active:scale-95"
-        >
-          {saving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />}
-          {saving ? 'Guardando...' : 'Guardar Cambios'}
-        </button>
-      </div>
-
-      {message && (
-        <div className={`p-4 rounded-xl mb-6 font-bold text-center text-sm ${
-          message.includes('❌') ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-          : 'bg-green-500/20 text-green-400 border border-green-500/30'
-        }`}>
-          {message}
-        </div>
-      )}
-
-      <form onSubmit={handleSave} className="space-y-16">
-
-        {/* ══════════════════════════════ LOGO ══════════════════════════════ */}
-        <section className="space-y-4">
-          <SectionTitle icon={<Upload size={16} />} color="orange" label="Logo de la Empresa" />
-          <div className="p-8 rounded-[2rem] bg-[#111] border border-white/5 space-y-6">
-            <div className="flex flex-col md:flex-row items-start gap-10">
-              {/* Preview */}
-              <div
-                className="w-56 h-28 rounded-2xl bg-black border-2 border-dashed border-white/10 flex items-center justify-center relative overflow-hidden cursor-pointer group hover:border-orange-500/40 transition-all shrink-0"
-                onClick={() => logoInputRef.current?.click()}
-              >
-                <img src={logoPreview} alt="Logo" className="h-full w-full object-contain p-2" />
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <span className="text-white text-xs font-black uppercase flex items-center gap-2"><Upload size={14} />Cambiar</span>
-                </div>
-                {uploadingLogo && (
-                  <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
-                    <Loader2 className="animate-spin text-orange-500" size={28} />
-                  </div>
-                )}
+    <div className="min-h-screen bg-[#0D0E12] text-white pb-24">
+      {/* BARRA SUPERIOR FIJA */}
+      <header className="sticky top-0 z-40 bg-[#0D0E12]/90 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <RaqLogoF2 className="h-8 w-auto" />
+            <div className="border-l border-white/15 pl-4">
+              <div className="text-xs font-extrabold uppercase tracking-widest text-[#FF7E47]">
+                Editor Web · /admin
               </div>
+              <div className="text-xs text-zinc-400">serviciosraq.com</div>
+            </div>
+          </div>
 
-              {/* Info + button */}
-              <div className="flex-1 space-y-4">
-                <div>
-                  <h3 className="font-black text-white text-lg mb-1">Actualizar Logo</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed">
-                    Sube tu logo en formato <strong className="text-white">PNG con fondo transparente</strong>.
-                    También se acepta JPG o WEBP.
-                  </p>
-                </div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/12 text-xs font-bold text-zinc-200 hover:bg-white/10 transition-colors"
+            >
+              <span>Ver Web</span>
+              <ExternalLink size={13} />
+            </Link>
 
-                {/* ⚠️ NOTA IMPORTANTE */}
-                <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4 text-sm">
-                  <span className="text-orange-400 font-black uppercase tracking-widest text-[10px] block mb-1">⚠️ Nota importante</span>
-                  <p className="text-orange-300/80 text-xs leading-relaxed">
-                    El archivo <strong className="text-orange-300">no debe superar 2MB</strong> para que se guarde correctamente en la base de datos.
-                    Tu logo actual pesa ~30KB, estás muy lejos del límite 👍
-                  </p>
-                </div>
+            <button
+              type="button"
+              onClick={() => handleSave()}
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF4D00] hover:bg-[#ff5e1a] text-white text-xs font-extrabold shadow-lg shadow-[#FF4D00]/25 disabled:opacity-50 transition-all"
+            >
+              {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+              <span>{saving ? 'Guardando...' : 'Guardar Cambios'}</span>
+            </button>
 
-                <div className="flex gap-4 items-center">
-                  <button
-                    type="button"
-                    onClick={() => logoInputRef.current?.click()}
-                    disabled={uploadingLogo}
-                    className="flex items-center gap-2 bg-white/5 hover:bg-orange-600 border border-white/10 hover:border-orange-500 text-white px-5 py-2.5 rounded-xl font-black uppercase tracking-widest text-sm transition-all disabled:opacity-50"
-                  >
-                    <Upload size={14} />
-                    {uploadingLogo ? 'Subiendo...' : 'Seleccionar Archivo'}
-                  </button>
-                  <a href="/" target="_blank" className="text-gray-600 hover:text-white text-xs font-black uppercase tracking-widest transition-all">
-                    Ver sitio →
-                  </a>
-                </div>
-                <p className="text-[10px] text-gray-700 font-bold uppercase tracking-widest">
-                  El logo se guarda en Postgres y persiste entre deployments de Railway
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-zinc-400 hover:text-red-400 hover:border-red-500/30 transition-colors"
+              title="Cerrar sesión"
+            >
+              <LogOut size={14} />
+              <span className="hidden sm:inline">Salir</span>
+            </button>
+          </div>
+        </div>
+
+        {/* NAVEGACIÓN POR PESTAÑAS */}
+        <div className="max-w-6xl mx-auto px-5 pb-3 flex gap-2 overflow-x-auto">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all ${
+                tab === t.key
+                  ? 'bg-[#FF4D00] text-white shadow-md shadow-[#FF4D00]/25'
+                  : 'bg-[#14151B] text-zinc-400 border border-white/[0.08] hover:text-white'
+              }`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-5 pt-7 space-y-6">
+        {message && (
+          <div
+            className={`rounded-2xl px-5 py-3.5 text-sm font-bold border ${
+              message.type === 'ok'
+                ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                : 'bg-red-500/15 border-red-400/40 text-red-300'
+            }`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        {/* ================= TAB 1: PLATAFORMAS PROPIAS ================= */}
+        {tab === 'platforms' && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-[#14151B] border border-white/10 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold">Plataformas Propias (PorTi · RondaSegura · RAQlive)</h2>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Edita nombres (ideal cuando cambie el nombre provisional de RondaSegura), descripciones y enlaces.{' '}
+                  <strong className="text-[#FF7E47]">
+                    Si dejas el campo URL vacío, el botón abrirá automáticamente WhatsApp solicitando demo de esa plataforma.
+                  </strong>
                 </p>
               </div>
             </div>
-            <input
-              ref={logoInputRef} type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleLogoUpload(f); }}
-            />
-          </div>
-        </section>
 
-        {/* ══════════════════════════════ HERO ══════════════════════════════ */}
-        <section className="space-y-4">
-          <SectionTitle icon={<Globe size={16} />} color="orange" label="Sección Principal (Hero)" />
-          <div className="p-8 rounded-[2rem] bg-[#111] border border-white/5 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="Título Principal">
-                <input
-                  type="text" value={data.hero.title}
-                  onChange={(e) => setData({ ...data, hero: { ...data.hero, title: e.target.value } })}
-                  className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-                />
-              </Field>
-              <Field label="Texto Resaltado (Itálico naranja→morado)">
-                <input
-                  type="text" value={data.hero.highlight}
-                  onChange={(e) => setData({ ...data, hero: { ...data.hero, highlight: e.target.value } })}
-                  className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-                />
-              </Field>
-            </div>
-            <Field label="Subtítulo de Bienvenida">
-              <textarea
-                rows={3} value={data.hero.subtitle}
-                onChange={(e) => setData({ ...data, hero: { ...data.hero, subtitle: e.target.value } })}
-                className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all resize-none"
-              />
-            </Field>
-          </div>
-        </section>
-
-        {/* ══════════════════════════════ SERVICES ══════════════════════════════ */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <SectionTitle icon={<Zap size={16} />} color="purple" label="Nuestros Servicios (9 Tarjetas)" />
-            <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-              {activeCount} activas · {(data.services?.length || 0) - activeCount} ocultas
-            </span>
-          </div>
-          <p className="text-gray-600 text-xs">
-            Activa o desactiva cada tarjeta individualmente. Solo las activas aparecen en la web pública (de 3 en 3).
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {data.services.map((service, sIdx) => {
-              const Icon = ICON_MAP[service.icon] || Laptop;
-              const isActive = service.active !== false;
-              return (
-                <div
-                  key={service.id}
-                  className={`rounded-[2rem] border transition-all duration-300 overflow-hidden ${
-                    isActive
-                      ? 'bg-[#111] border-orange-500/20 shadow-lg shadow-orange-500/5'
-                      : 'bg-[#0d0d0d] border-white/5 opacity-60'
-                  }`}
-                >
-                  {/* Card header: toggle + number + icon */}
-                  <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/5">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2.5 rounded-xl transition-colors ${
-                        isActive
-                          ? service.color === 'purple' ? 'bg-purple-500/15 text-purple-400'
-                            : service.color === 'blue' ? 'bg-blue-500/15 text-blue-400'
-                            : service.color === 'green' ? 'bg-emerald-500/15 text-emerald-400'
-                            : service.color === 'red' ? 'bg-red-500/15 text-red-400'
-                            : service.color === 'gold' ? 'bg-amber-500/15 text-amber-400'
-                            : 'bg-orange-500/15 text-orange-400'
-                          : 'bg-white/5 text-gray-600'
-                      }`}>
-                        <Icon size={18} />
-                      </div>
-                      <div>
-                        <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest block">Tarjeta #{sIdx + 1}</span>
-                        <span className={`text-[10px] font-black uppercase tracking-wider ${isActive ? 'text-green-500' : 'text-gray-700'}`}>
-                          {isActive ? '● Visible' : '○ Oculta'}
-                        </span>
-                      </div>
-                    </div>
-                    <Toggle active={isActive} onChange={(v) => updateService(sIdx, 'active', v)} />
+            {data.platforms.map((plat, idx) => (
+              <div key={plat.id} className="rounded-2xl bg-[#14151B] border border-white/10 p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg font-extrabold text-white">{plat.name}</span>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300">
+                      ID: {plat.id}
+                    </span>
                   </div>
-
-                  {/* Card body */}
-                  <div className="p-5 space-y-4">
-                    {/* Icon + Color selectors */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label="Ícono">
-                        <select
-                          value={service.icon}
-                          onChange={(e) => updateService(sIdx, 'icon', e.target.value)}
-                          className="w-full bg-black border border-white/10 rounded-lg p-2.5 text-xs text-white focus:border-orange-500 outline-none transition-all"
-                        >
-                          {ICON_OPTIONS.map(opt => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                          ))}
-                        </select>
-                      </Field>
-                      <Field label="Color">
-                        <select
-                          value={service.color}
-                          onChange={(e) => updateService(sIdx, 'color', e.target.value)}
-                          className="w-full bg-black border border-white/10 rounded-lg p-2.5 text-xs text-white focus:border-orange-500 outline-none transition-all"
-                        >
-                          <option value="orange">🟠 Naranja</option>
-                          <option value="purple">🟣 Morado</option>
-                          <option value="blue">🔵 Azul</option>
-                          <option value="green">🟢 Verde</option>
-                          <option value="red">🔴 Rojo</option>
-                          <option value="gold">🟡 Dorado</option>
-                        </select>
-                      </Field>
-                    </div>
-
-                    {/* Title */}
-                    <Field label="Nombre del Servicio">
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-2 text-xs font-bold text-zinc-300 cursor-pointer">
                       <input
-                        type="text" value={service.title}
-                        onChange={(e) => updateService(sIdx, 'title', e.target.value)}
-                        className="w-full bg-black border border-white/10 rounded-lg p-3 text-sm text-white focus:border-orange-500 outline-none transition-all"
+                        type="checkbox"
+                        checked={Boolean(plat.featured)}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            platforms: prev.platforms.map((p, i) =>
+                              i === idx ? { ...p, featured: e.target.checked } : p
+                            ),
+                          }))
+                        }
+                        className="accent-[#FF4D00]"
                       />
-                    </Field>
-
-                    {/* Description */}
-                    <Field label="Descripción">
-                      <textarea
-                        rows={3} value={service.description}
-                        onChange={(e) => updateService(sIdx, 'description', e.target.value)}
-                        className="w-full bg-black border border-white/10 rounded-lg p-3 text-xs text-gray-400 focus:border-orange-500 outline-none transition-all resize-none"
+                      Destacada
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-zinc-400">Visible</span>
+                      <Toggle
+                        active={plat.active}
+                        onChange={(val) =>
+                          setData((prev) => ({
+                            ...prev,
+                            platforms: prev.platforms.map((p, i) => (i === idx ? { ...p, active: val } : p)),
+                          }))
+                        }
                       />
-                    </Field>
-
-                    {/* Items */}
-                    <Field label="Bullet Points (3 items)">
-                      <div className="space-y-2">
-                        {(service.items || []).map((item: string, iIdx: number) => (
-                          <input
-                            key={iIdx} type="text" value={item}
-                            onChange={(e) => updateServiceItem(sIdx, iIdx, e.target.value)}
-                            placeholder={`Item ${iIdx + 1}`}
-                            className="w-full bg-black border border-white/5 rounded-lg p-2 text-[11px] text-gray-300 focus:border-orange-500 outline-none transition-all"
-                          />
-                        ))}
-                      </div>
-                    </Field>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ══════════════════════════════ INSTAGRAM POSTS ══════════════════════════════ */}
-        <section className="space-y-4">
-          <SectionTitle icon={<Camera size={16} />} color="purple" label="Publicaciones de Instagram (Portafolio)" />
-          <p className="text-gray-600 text-xs">
-            Personaliza las 4 tarjetas que aparecen en la sección de Instagram. Puedes poner el link directo y subir una imagen de portada.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {data.instagramPosts.map((post, pIdx) => (
-              <div key={post.id} className="p-6 rounded-[2rem] bg-[#111] border border-white/5 space-y-4 group hover:border-purple-500/30 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Publicación #{pIdx + 1}</span>
-                </div>
-
-                {/* Image Preview / Upload */}
-                <div 
-                  className="aspect-square rounded-2xl bg-black border border-white/10 flex items-center justify-center relative overflow-hidden cursor-pointer group/img hover:border-purple-500/50 transition-all"
-                  onClick={() => {
-                    const input = document.getElementById(`post-img-${pIdx}`) as HTMLInputElement;
-                    input?.click();
-                  }}
-                >
-                  {post.imageUrl ? (
-                    <img src={post.imageUrl} alt={`Post ${pIdx + 1}`} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="text-center p-4">
-                      <Camera size={32} className="mx-auto mb-2 text-gray-700 group-hover/img:text-purple-500 transition-colors" />
-                      <span className="text-[10px] font-black text-gray-700 uppercase tracking-widest">Subir Portada</span>
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="text-white text-[10px] font-black uppercase flex items-center gap-2"><Upload size={14} />Cambiar</span>
                   </div>
                 </div>
 
-                <input 
-                  id={`post-img-${pIdx}`}
-                  type="file" 
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                      const base64 = ev.target?.result as string;
-                      const newPosts = [...data.instagramPosts];
-                      newPosts[pIdx] = { ...newPosts[pIdx], imageUrl: base64 };
-                      setData({ ...data, instagramPosts: newPosts });
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className={labelCls}>Nombre de la Plataforma</label>
+                    <input
+                      className={inputCls}
+                      value={plat.name}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) => (i === idx ? { ...p, name: e.target.value } : p)),
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Etiqueta / Público</label>
+                    <input
+                      className={inputCls}
+                      value={plat.badge}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) => (i === idx ? { ...p, badge: e.target.value } : p)),
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Subtítulo / Categoría</label>
+                    <input
+                      className={inputCls}
+                      value={plat.category}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) =>
+                            i === idx ? { ...p, category: e.target.value } : p
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
 
-                <Field label="Link de la Publicación">
-                  <input
-                    type="text" value={post.url}
-                    placeholder="https://instagram.com/p/..."
-                    onChange={(e) => {
-                      const newPosts = [...data.instagramPosts];
-                      newPosts[pIdx] = { ...newPosts[pIdx], url: e.target.value };
-                      setData({ ...data, instagramPosts: newPosts });
-                    }}
-                    className="w-full bg-black border border-white/10 rounded-xl p-3 text-xs text-white focus:border-purple-500 outline-none transition-all"
+                <div>
+                  <label className={labelCls}>Descripción</label>
+                  <textarea
+                    rows={2}
+                    className={inputCls}
+                    value={plat.description}
+                    onChange={(e) =>
+                      setData((prev) => ({
+                        ...prev,
+                        platforms: prev.platforms.map((p, i) =>
+                          i === idx ? { ...p, description: e.target.value } : p
+                        ),
+                      }))
+                    }
                   />
-                </Field>
+                </div>
 
-                <Field label="Texto Descriptivo">
-                  <input
-                    type="text" value={post.caption}
-                    placeholder="Ej: Instalación de Fibra"
-                    onChange={(e) => {
-                      const newPosts = [...data.instagramPosts];
-                      newPosts[pIdx] = { ...newPosts[pIdx], caption: e.target.value };
-                      setData({ ...data, instagramPosts: newPosts });
-                    }}
-                    className="w-full bg-black border border-white/10 rounded-xl p-3 text-xs text-white focus:border-purple-500 outline-none transition-all"
-                  />
-                </Field>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className={labelCls}>Etiquetas clave (separadas por coma)</label>
+                    <input
+                      className={inputCls}
+                      value={plat.features.join(', ')}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) =>
+                            i === idx
+                              ? {
+                                  ...p,
+                                  features: e.target.value
+                                    .split(',')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean),
+                                }
+                              : p
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Texto del Botón</label>
+                    <input
+                      className={inputCls}
+                      value={plat.ctaLabel}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) =>
+                            i === idx ? { ...p, ctaLabel: e.target.value } : p
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Hipervínculo URL (vacío = Demo WhatsApp)</label>
+                    <input
+                      className={inputCls}
+                      placeholder="https://midominio.com (o dejar vacío)"
+                      value={plat.url}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          platforms: prev.platforms.map((p, i) => (i === idx ? { ...p, url: e.target.value } : p)),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
-        </section>
+        )}
 
-        {/* ══════════════════════════════ CONTACT ══════════════════════════════ */}
-        <section className="space-y-4">
-          <SectionTitle icon={<Globe size={16} />} color="orange" label="Contacto, Redes y Ubicación" />
-          <div className="p-8 rounded-[2.5rem] bg-[#111] border border-white/5 grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Field label="WhatsApp (Ej: 584120000000)">
-              <input
-                type="text" value={data.contact.whatsapp}
-                onChange={(e) => setData({ ...data, contact: { ...data.contact, whatsapp: e.target.value } })}
-                className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-              />
-            </Field>
-            <Field label="Link de Instagram Perfil">
-              <input
-                type="text" value={data.contact.instagram}
-                onChange={(e) => setData({ ...data, contact: { ...data.contact, instagram: e.target.value } })}
-                className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-              />
-            </Field>
-            <Field label="Dirección Escrita">
-              <input
-                type="text" value={data.contact.address}
-                onChange={(e) => setData({ ...data, contact: { ...data.contact, address: e.target.value } })}
-                className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-              />
-            </Field>
-            <Field label="URL Google Maps (Iframe Src)" hint="En Google Maps: Compartir → Insertar Mapa → copia el valor de 'src'">
-              <input
-                type="text" value={data.contact.mapUrl}
-                placeholder="https://www.google.com/maps/embed?..."
-                onChange={(e) => setData({ ...data, contact: { ...data.contact, mapUrl: e.target.value } })}
-                className="w-full bg-black border border-white/10 rounded-xl p-4 text-white focus:border-orange-500 outline-none transition-all"
-              />
-            </Field>
+        {/* ================= TAB 2: HERO Y MARCA ================= */}
+        {tab === 'hero' && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-[#14151B] border border-white/10 p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+                <div>
+                  <h2 className="text-lg font-extrabold">Logotipo Oficial RAQ F2</h2>
+                  <p className="text-xs text-zinc-400">
+                    Por defecto usa tu vector oficial F2 en alta nitidez. También puedes subir otro archivo si algún día lo necesitas.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setData((prev) => ({ ...prev, useOfficialVectorLogo: true, logoBase64: '' }))}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] border border-white/12 text-xs font-bold hover:bg-white/10"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Usar Vector Oficial F2</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => logoInputRef.current?.click()}
+                    disabled={uploadingId === 'logo'}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FF4D00]/15 border border-[#FF4D00]/40 text-[#FF7E47] text-xs font-extrabold hover:bg-[#FF4D00]/25"
+                  >
+                    <Upload size={13} />
+                    <span>{uploadingId === 'logo' ? 'Subiendo...' : 'Subir Logo Personalizado'}</span>
+                  </button>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => e.target.files?.[0] && handleLogoUpload(e.target.files[0])}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className={labelCls}>Cintillo Superior (Badge)</label>
+                  <input
+                    className={inputCls}
+                    value={data.hero.badge}
+                    onChange={(e) => setData((prev) => ({ ...prev, hero: { ...prev.hero, badge: e.target.value } }))}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Inicio del Titular</label>
+                  <input
+                    className={inputCls}
+                    value={data.hero.title}
+                    onChange={(e) => setData((prev) => ({ ...prev, hero: { ...prev.hero, title: e.target.value } }))}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Frase Destacada (Naranja Láser)</label>
+                  <input
+                    className={inputCls}
+                    value={data.hero.highlight}
+                    onChange={(e) =>
+                      setData((prev) => ({ ...prev, hero: { ...prev.hero, highlight: e.target.value } }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Cierre del Titular</label>
+                  <input
+                    className={inputCls}
+                    value={data.hero.titleEnd}
+                    onChange={(e) =>
+                      setData((prev) => ({ ...prev, hero: { ...prev.hero, titleEnd: e.target.value } }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Texto Botón Principal</label>
+                  <input
+                    className={inputCls}
+                    value={data.hero.ctaPrimaryText}
+                    onChange={(e) =>
+                      setData((prev) => ({ ...prev, hero: { ...prev.hero, ctaPrimaryText: e.target.value } }))
+                    }
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className={labelCls}>Subtítulo Descriptivo</label>
+                  <textarea
+                    rows={3}
+                    className={inputCls}
+                    value={data.hero.subtitle}
+                    onChange={(e) =>
+                      setData((prev) => ({ ...prev, hero: { ...prev.hero, subtitle: e.target.value } }))
+                    }
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-        </section>
+        )}
 
-      </form>
-    </div>
-  );
-}
+        {/* ================= TAB 3: ALIANZA INTER ================= */}
+        {tab === 'inter' && (
+          <div className="rounded-2xl bg-[#14151B] border border-white/10 p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <div>
+                <h2 className="text-lg font-extrabold">Banda de Autoridad · Aliado Comercial Inter</h2>
+                <p className="text-xs text-zinc-400">
+                  Aparece justo debajo del Hero para dar máximo respaldo institucional desde el primer vistazo.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-zinc-400">Mostrar sección</span>
+                <Toggle
+                  active={data.allyInter.active}
+                  onChange={(v) => setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, active: v } }))}
+                />
+              </div>
+            </div>
 
-/* ── Helpers ── */
-function SectionTitle({ icon, color, label }: { icon: React.ReactNode; color: 'orange' | 'purple'; label: string }) {
-  return (
-    <div className={`flex items-center gap-2 font-black uppercase tracking-widest text-sm ${color === 'orange' ? 'text-orange-500' : 'text-purple-500'}`}>
-      {icon}
-      {label}
-    </div>
-  );
-}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Etiqueta Superior</label>
+                <input
+                  className={inputCls}
+                  value={data.allyInter.kicker}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, kicker: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Título Principal</label>
+                <input
+                  className={inputCls}
+                  value={data.allyInter.title}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, title: e.target.value } }))
+                  }
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>Descripción</label>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={data.allyInter.description}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, description: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Texto del Botón</label>
+                <input
+                  className={inputCls}
+                  value={data.allyInter.ctaText}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, ctaText: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>URL del Botón (vacío = WhatsApp Cobertura Inter)</label>
+                <input
+                  className={inputCls}
+                  placeholder="Dejar vacío para abrir WhatsApp"
+                  value={data.allyInter.ctaUrl}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, allyInter: { ...prev.allyInter, ctaUrl: e.target.value } }))
+                  }
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>4 Pilares de Confianza (uno por línea)</label>
+                <textarea
+                  rows={4}
+                  className={inputCls}
+                  value={data.allyInter.trustItems.join('\n')}
+                  onChange={(e) =>
+                    setData((prev) => ({
+                      ...prev,
+                      allyInter: {
+                        ...prev.allyInter,
+                        trustItems: e.target.value
+                          .split('\n')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <label className="text-[9px] font-black text-gray-500 uppercase tracking-widest block">{label}</label>
-      {children}
-      {hint && <p className="text-[9px] text-gray-700">{hint}</p>}
+        {/* ================= TAB 4: SERVICIOS ================= */}
+        {tab === 'services' && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-[#14151B] border border-white/10 p-5">
+              <h2 className="text-lg font-extrabold">Servicios de Ingeniería (Activa solo los que quieras mostrar)</h2>
+              <p className="text-xs text-zinc-400 mt-1">
+                Activa con el interruptor los servicios visibles en la web pública. Recomendamos mostrar 3 o 6 para mantener la grilla simétrica.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {data.services.map((srv, idx) => (
+                <div
+                  key={srv.id}
+                  className={`rounded-2xl bg-[#14151B] border p-5 space-y-3 ${
+                    srv.active !== false ? 'border-[#FF4D00]/40' : 'border-white/[0.08] opacity-75'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-white">
+                      #{srv.id} · {srv.title}
+                    </span>
+                    <Toggle
+                      active={srv.active !== false}
+                      onChange={(val) =>
+                        setData((prev) => ({
+                          ...prev,
+                          services: prev.services.map((s, i) => (i === idx ? { ...s, active: val } : s)),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={labelCls}>Título</label>
+                      <input
+                        className={inputCls}
+                        value={srv.title}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            services: prev.services.map((s, i) => (i === idx ? { ...s, title: e.target.value } : s)),
+                          }))
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Ícono</label>
+                      <select
+                        className={inputCls}
+                        value={srv.icon}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            services: prev.services.map((s, i) => (i === idx ? { ...s, icon: e.target.value } : s)),
+                          }))
+                        }
+                      >
+                        {ICON_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Descripción</label>
+                    <textarea
+                      rows={2}
+                      className={inputCls}
+                      value={srv.description}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          services: prev.services.map((s, i) =>
+                            i === idx ? { ...s, description: e.target.value } : s
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Puntos clave (separados por coma)</label>
+                    <input
+                      className={inputCls}
+                      value={srv.items.join(', ')}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          services: prev.services.map((s, i) =>
+                            i === idx
+                              ? {
+                                  ...s,
+                                  items: e.target.value
+                                    .split(',')
+                                    .map((x) => x.trim())
+                                    .filter(Boolean),
+                                }
+                              : s
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 5: PROYECTOS REALES Y FOTOS ================= */}
+        {tab === 'projects' && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-[#14151B] border border-white/10 p-5">
+              <h2 className="text-lg font-extrabold">Proyectos Reales en Margarita + @raqservicios</h2>
+              <p className="text-xs text-zinc-400 mt-1">
+                Sube fotos reales directamente desde tu teléfono o PC (se optimizan solas) y enlaza opcionalmente cada tarjeta a su publicación en Instagram.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {data.instagramPosts.map((post, idx) => (
+                <div key={post.id} className="rounded-2xl bg-[#14151B] border border-white/10 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-extrabold">Proyecto #{post.id}</span>
+                    <Toggle
+                      active={post.active !== false}
+                      onChange={(v) =>
+                        setData((prev) => ({
+                          ...prev,
+                          instagramPosts: prev.instagramPosts.map((p, i) => (i === idx ? { ...p, active: v } : p)),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="relative h-44 rounded-xl overflow-hidden bg-[#0D0E12] border border-white/10">
+                    {post.imageUrl ? (
+                      <img
+                        src={post.imageUrl}
+                        alt={post.caption}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs">
+                        Sin foto
+                      </div>
+                    )}
+                    <label className="absolute bottom-3 right-3 cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FF4D00] hover:bg-[#ff5e1a] text-white text-xs font-extrabold shadow-lg">
+                      <Upload size={13} />
+                      <span>{uploadingId === post.id ? 'Subiendo...' : 'Cambiar Foto'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleProjectPhotoUpload(post.id, f);
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={labelCls}>Categoría (Etiqueta)</label>
+                      <input
+                        className={inputCls}
+                        value={post.category || ''}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            instagramPosts: prev.instagramPosts.map((p, i) =>
+                              i === idx ? { ...p, category: e.target.value } : p
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Ubicación / Subtítulo</label>
+                      <input
+                        className={inputCls}
+                        value={post.location || ''}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            instagramPosts: prev.instagramPosts.map((p, i) =>
+                              i === idx ? { ...p, location: e.target.value } : p
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Título del Proyecto</label>
+                    <input
+                      className={inputCls}
+                      value={post.caption}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          instagramPosts: prev.instagramPosts.map((p, i) =>
+                            i === idx ? { ...p, caption: e.target.value } : p
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Enlace al Post de Instagram o Web</label>
+                    <input
+                      className={inputCls}
+                      placeholder="https://www.instagram.com/p/..."
+                      value={post.url}
+                      onChange={(e) =>
+                        setData((prev) => ({
+                          ...prev,
+                          instagramPosts: prev.instagramPosts.map((p, i) =>
+                            i === idx ? { ...p, url: e.target.value } : p
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB 6: OFICINA, CONTACTO Y DATOS LEGALES ================= */}
+        {tab === 'contact' && (
+          <div className="rounded-2xl bg-[#14151B] border border-white/10 p-6 space-y-5">
+            <h2 className="text-lg font-extrabold border-b border-white/[0.08] pb-3">
+              Contacto, Modalidad de Oficina (2026 → 2027) y Razón Social
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>WhatsApp Principal (sin +, ej. 584248653861)</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.whatsapp}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, whatsapp: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Correo Corporativo</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.email}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, email: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Teléfono Visible #1</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.phonePrimary}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, phonePrimary: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Teléfono Visible #2</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.phoneSecondary}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, phoneSecondary: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Instagram URL</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.instagram}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, instagram: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Horario / Modalidad</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.schedule}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, schedule: e.target.value } }))
+                  }
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>Etiqueta de Estado de Oficina</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.officeStatusBadge}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, officeStatusBadge: e.target.value } }))
+                  }
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>Descripción de Dirección / Atención Virtual y Oficina Física 2027</label>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={data.contact.address}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, address: e.target.value } }))
+                  }
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>
+                  Google Maps Embed URL (dejar vacío mientras sea oficina virtual; pegar iframe src al abrir oficina física)
+                </label>
+                <input
+                  className={inputCls}
+                  placeholder="https://www.google.com/maps/embed?pb=..."
+                  value={data.contact.mapUrl}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, mapUrl: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Razón Social (actualizable al registrar C.A. final)</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.legalName}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contact: { ...prev.contact, legalName: e.target.value } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>RIF</label>
+                <input
+                  className={inputCls}
+                  value={data.contact.rif}
+                  onChange={(e) => setData((prev) => ({ ...prev, contact: { ...prev.contact, rif: e.target.value } }))}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

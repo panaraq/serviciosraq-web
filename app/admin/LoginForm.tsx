@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { login } from '@/actions/auth.actions';
+import { RaqLogoF2 } from '@/components/BrandMarks';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -29,30 +30,43 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-6">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center space-y-4">
-          <img src="/servicios-raq.png" alt="RAQ Servicios" className="h-16 w-auto mx-auto object-contain drop-shadow-[0_0_12px_rgba(249,115,22,0.5)]" />
-          <h1 className="font-display text-4xl font-black tracking-tighter text-white">Editor de la web</h1>
-          <p className="text-gray-500 font-medium">Ingresa la clave de acceso para editar la página de RAQ Servicios.</p>
+    <div className="min-h-screen bg-[#0D0E12] flex flex-col items-center justify-center p-6">
+      <div className="max-w-md w-full space-y-7">
+        <div className="text-center space-y-3">
+          <div className="flex justify-center">
+            <RaqLogoF2 className="h-14 w-auto" />
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">Panel Administrador</h1>
+          <p className="text-sm text-zinc-400">
+            Ingresa tu clave de acceso para editar textos, plataformas, enlaces, fotos y contacto de{' '}
+            <strong className="text-white">serviciosraq.com</strong>.
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-[#111] border border-white/5 p-10 rounded-[2.5rem] shadow-2xl space-y-6">
+        <form
+          onSubmit={handleSubmit}
+          className="bg-[#14151B] border border-white/10 p-8 rounded-3xl shadow-2xl space-y-5"
+        >
           <div className="space-y-2">
-            <label htmlFor="password" className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Clave de acceso</label>
+            <label
+              htmlFor="password"
+              className="text-[11px] font-extrabold text-zinc-400 uppercase tracking-widest ml-1"
+            >
+              Clave de acceso
+            </label>
             <input
               id="password"
               name="password"
               type="password"
               autoFocus
               required
-              className="w-full bg-black border-2 border-white/10 rounded-2xl px-6 py-4 outline-none text-white focus:border-orange-500 transition-all font-mono text-xl text-center tracking-widest"
+              className="w-full bg-[#0D0E12] border border-white/15 rounded-xl px-5 py-3.5 outline-none text-white focus:border-[#FF4D00] transition-all font-mono text-lg text-center tracking-widest"
               placeholder="••••••••"
             />
           </div>
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold p-4 rounded-xl text-center">
+            <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold p-3.5 rounded-xl text-center">
               {error}
             </div>
           )}
@@ -60,15 +74,16 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-5 bg-orange-600 hover:bg-orange-500 text-white font-black rounded-2xl shadow-xl shadow-orange-600/20 active:scale-95 transition-all text-lg tracking-tighter disabled:opacity-50"
+            className="w-full py-4 bg-[#FF4D00] hover:bg-[#ff5e1a] text-white font-extrabold rounded-xl shadow-lg shadow-[#FF4D00]/25 active:scale-[0.98] transition-all text-base disabled:opacity-50"
           >
-            {loading ? 'Validando...' : 'Entrar al editor'}
+            {loading ? 'Validando...' : 'Entrar al Editor'}
           </button>
         </form>
 
-        <div className="flex items-center justify-center gap-6 text-[10px] font-black uppercase tracking-[0.3em]">
-          <Link href="/" className="text-gray-600 hover:text-white transition-colors">← Volver a la web</Link>
-          <a href="https://raqtools.com" className="text-gray-600 hover:text-orange-500 transition-colors">Ir a RAQtools →</a>
+        <div className="text-center text-xs font-bold uppercase tracking-widest">
+          <Link href="/" className="text-zinc-500 hover:text-white transition-colors">
+            ← Volver a serviciosraq.com
+          </Link>
         </div>
       </div>
     </div>

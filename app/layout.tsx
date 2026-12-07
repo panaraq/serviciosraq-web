@@ -1,38 +1,38 @@
-import type { Metadata } from "next";
-import { Outfit, Syne } from "next/font/google";
-import "./globals.css";
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-});
-
-const syne = Syne({
-  variable: "--font-syne",
-  subsets: ["latin"],
-});
+import type { Metadata } from 'next';
+import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.serviciosraq.com"),
-  title: "RAQ Servicios | Integradores de Tecnología en Margarita",
-  description: "Soporte técnico de computadoras y laptops, instalación de sistemas de seguridad HIKVISION certificados y redes de fibra óptica en la Isla de Margarita, Venezuela.",
-  keywords: ["soporte tecnico margarita", "hikvision margarita", "fibra optica margarita", "camaras de seguridad margarita", "RAQ servicios"],
+  metadataBase: new URL('https://www.serviciosraq.com'),
+  title: 'RAQ Servicios | Fibra Óptica, Seguridad y Software Propio en Margarita',
+  description:
+    'Más de 23 años diseñando infraestructura tecnológica en Isla de Margarita: fibra óptica (Aliado Comercial Inter), MikroTik, CCTV 4K, cercos eléctricos y software propio (PorTi, RondaSegura y RAQlive).',
+  keywords: [
+    'RAQ servicios',
+    'fibra optica margarita',
+    'aliado comercial inter margarita',
+    'mikrotik margarita',
+    'cctv hikvision margarita',
+    'PorTi control de accesos',
+    'RondaSegura vigilancia',
+    'RAQlive esteticas',
+  ],
   openGraph: {
-    title: "RAQ Servicios | Integradores de Tecnología",
-    description: "Soporte técnico, seguridad HIKVISION certificada y fibra óptica en Margarita.",
-    url: "https://serviciosraq.com",
-    siteName: "RAQ Servicios",
-    images: [{ url: "/servicios-raq.png", width: 720, height: 277, alt: "Servicios RAQ" }],
-    locale: "es_VE",
-    type: "website",
+    title: 'RAQ Servicios | Conectividad, Seguridad y Software Propio',
+    description:
+      'Aliado Comercial Oficial Inter en Margarita. Fibra óptica, redes MikroTik, CCTV IP y plataformas propias: PorTi, RondaSegura y RAQlive.',
+    url: 'https://www.serviciosraq.com',
+    siteName: 'RAQ Servicios',
+    images: [{ url: '/servicios-raq.png', width: 900, height: 385, alt: 'RAQ Servicios' }],
+    locale: 'es_VE',
+    type: 'website',
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/logo.png', type: 'image/png', sizes: '512x512' },
     ],
-    apple: { url: "/favicon_src.png", sizes: "512x512", type: "image/png" },
-    shortcut: "/favicon.ico",
+    apple: { url: '/favicon_src.png', sizes: '512x512', type: 'image/png' },
+    shortcut: '/favicon.ico',
   },
 };
 
@@ -42,8 +42,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <body suppressHydrationWarning className={`${outfit.variable} ${syne.variable} font-sans antialiased`}>
+    <html lang="es" className="scroll-smooth" suppressHydrationWarning>
+      <body suppressHydrationWarning className="font-sans antialiased bg-[#0D0E12] text-white">
         {children}
       </body>
     </html>
