@@ -82,6 +82,79 @@ function Toggle({ active, onChange }: { active: boolean; onChange: (v: boolean) 
   );
 }
 
+// Campo controlado para listas (separadas por coma o por salto de línea) que mantiene el texto crudo
+// mientras el usuario escribe, permitiendo escribir espacios, comas y Enter con total naturalidad.
+function TokenListInput({
+  items,
+  separator,
+  multiline = false,
+  rows = 4,
+  className,
+  placeholder,
+  onChange,
+}: {
+  items: string[];
+  separator: ',' | '\n';
+  multiline?: boolean;
+  rows?: number;
+  className: string;
+  placeholder?: string;
+  onChange: (next: string[]) => void;
+}) {
+  const joiner = separator === ',' ? ', ' : '\n';
+  const [draft, setDraft] = useState(() => (items ?? []).join(joiner));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft((items ?? []).join(joiner));
+    }
+  }, [items, joiner, focused]);
+
+  const handleChange = (raw: string) => {
+    setDraft(raw);
+    const parsed = raw
+      .split(separator)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    onChange(parsed);
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    const parsed = draft
+      .split(separator)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    setDraft(parsed.join(joiner));
+  };
+
+  if (multiline) {
+    return (
+      <textarea
+        rows={rows}
+        className={className}
+        placeholder={placeholder}
+        value={draft}
+        onFocus={() => setFocused(true)}
+        onBlur={handleBlur}
+        onChange={(e) => handleChange(e.target.value)}
+      />
+    );
+  }
+
+  return (
+    <input
+      className={className}
+      placeholder={placeholder}
+      value={draft}
+      onFocus={() => setFocused(true)}
+      onBlur={handleBlur}
+      onChange={(e) => handleChange(e.target.value)}
+    />
+  );
+}
+
 // Comprime imágenes en el navegador antes de subirlas (mantiene Postgres ligero y carga rapidísima)
 async function compressImageFile(file: File, maxWidth = 960, quality = 0.82): Promise<File> {
   return new Promise((resolve) => {
@@ -425,23 +498,14 @@ export default function LandingEditor() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className={labelCls}>Etiquetas clave (separadas por coma)</label>
-                    <input
+                    <TokenListInput
+                      separator=","
                       className={inputCls}
-                      value={plat.features.join(', ')}
-                      onChange={(e) =>
+                      items={plat.features}
+                      onChange={(next) =>
                         setData((prev) => ({
                           ...prev,
-                          platforms: prev.platforms.map((p, i) =>
-                            i === idx
-                              ? {
-                                  ...p,
-                                  features: e.target.value
-                                    .split(',')
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
-                                }
-                              : p
-                          ),
+                          platforms: prev.platforms.map((p, i) => (i === idx ? { ...p, features: next } : p)),
                         }))
                       }
                     />
@@ -657,20 +721,16 @@ export default function LandingEditor() {
               </div>
               <div className="md:col-span-2">
                 <label className={labelCls}>4 Pilares de Confianza (uno por línea)</label>
-                <textarea
+                <TokenListInput
+                  separator={'\n'}
+                  multiline
                   rows={4}
                   className={inputCls}
-                  value={data.allyInter.trustItems.join('\n')}
-                  onChange={(e) =>
+                  items={data.allyInter.trustItems}
+                  onChange={(next) =>
                     setData((prev) => ({
                       ...prev,
-                      allyInter: {
-                        ...prev.allyInter,
-                        trustItems: e.target.value
-                          .split('\n')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      },
+                      allyInter: { ...prev.allyInter, trustItems: next },
                     }))
                   }
                 />
@@ -766,23 +826,14 @@ export default function LandingEditor() {
 
                   <div>
                     <label className={labelCls}>Puntos clave (separados por coma)</label>
-                    <input
+                    <TokenListInput
+                      separator=","
                       className={inputCls}
-                      value={srv.items.join(', ')}
-                      onChange={(e) =>
+                      items={srv.items}
+                      onChange={(next) =>
                         setData((prev) => ({
                           ...prev,
-                          services: prev.services.map((s, i) =>
-                            i === idx
-                              ? {
-                                  ...s,
-                                  items: e.target.value
-                                    .split(',')
-                                    .map((x) => x.trim())
-                                    .filter(Boolean),
-                                }
-                              : s
-                          ),
+                          services: prev.services.map((s, i) => (i === idx ? { ...s, items: next } : s)),
                         }))
                       }
                     />
