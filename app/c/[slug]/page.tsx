@@ -87,7 +87,7 @@ export default async function PublicShareQuotePage({
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0E12] print:bg-white print:min-h-0 flex flex-col">
+    <div className="quote-print-page min-h-screen bg-[#0D0E12] flex flex-col">
       <div className="no-print max-w-[820px] w-full mx-auto px-4 pt-5 pb-3 flex items-center justify-between gap-2 text-xs text-zinc-400">
         <span>
           Documento digital oficial · <strong className="text-white">{quote.quoteNumber}</strong>
@@ -97,7 +97,7 @@ export default async function PublicShareQuotePage({
         </span>
       </div>
 
-      <main className="flex-1 px-3 sm:px-4 pb-6 print:p-[8mm]">
+      <main className="quote-print-wrap flex-1 px-3 sm:px-4 pb-6">
         <QuoteDocument quote={quote} />
       </main>
 

@@ -765,7 +765,7 @@ export default function CotizadorApp() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0D0E12] text-white pb-24 sm:pb-14 print:min-h-0 print:bg-white print:pb-0">
+    <div className="quote-print-page min-h-screen bg-[#0D0E12] text-white pb-24 sm:pb-14">
       {/* BARRA SUPERIOR FIJA */}
       <header className="no-print sticky top-0 z-40 bg-[#0D0E12]/92 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -2661,7 +2661,7 @@ export default function CotizadorApp() {
 
       {/* MODAL DE VISTA PREVIA / IMPRESIÓN PDF */}
       {previewQuote && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print:p-[8mm] print:bg-white print:static print:overflow-visible">
+        <div className="quote-print-wrap fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
           <div className="no-print max-w-[820px] mx-auto mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-zinc-300">
               Vista Previa Oficial · {previewQuote.quoteNumber}

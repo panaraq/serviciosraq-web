@@ -167,21 +167,21 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
   return (
     <article className="quote-print-sheet w-full max-w-[820px] mx-auto bg-white text-[#141416] rounded-2xl print:rounded-xl shadow-2xl print:shadow-none border border-zinc-200 overflow-hidden flex flex-col">
       {/* ENCABEZADO EJECUTIVO FASE 2 */}
-      <header className="bg-[#141416] text-white px-5 py-6 sm:px-8 sm:py-7 print:px-6 print:py-5 border-b-4 border-[#FF4D00]">
-        <div className="flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center sm:justify-between print:justify-between gap-4">
+      <header className="quote-print-header bg-[#141416] text-white px-5 py-6 sm:px-8 sm:py-7 border-b-4 border-[#FF4D00]">
+        <div className="quote-print-top flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center justify-between sm:justify-start gap-3">
-            <RaqLogoF2 className="w-[108px] h-[44px] sm:w-[128px] sm:h-[52px] print:w-[116px] print:h-[47px]" />
-            <span className="sm:hidden print:hidden text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#FF4D00]/20 text-[#FF7E47] border border-[#FF4D00]/40">
+            <RaqLogoF2 className="w-[108px] h-[44px] sm:w-[128px] sm:h-[52px]" />
+            <span className="no-print sm:hidden text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#FF4D00]/20 text-[#FF7E47] border border-[#FF4D00]/40">
               {quote.quoteNumber}
             </span>
           </div>
-          <div className="sm:text-right print:text-right">
+          <div className="quote-print-titles sm:text-right">
             {h.kicker && (
               <div className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#FF6B2B]">
                 {h.kicker}
               </div>
             )}
-            <h1 className="text-lg sm:text-[21px] print:text-[18px] font-extrabold leading-tight mt-1 text-white">
+            <h1 className="text-lg sm:text-[21px] font-extrabold leading-tight mt-1 text-white">
               {quote.projectTitle || 'Cotización de Servicios y Soluciones Tecnológicas'}
             </h1>
             <div className="hidden sm:inline-block print:inline-block mt-1.5 text-[11px] font-extrabold tracking-wider text-zinc-300">
@@ -191,7 +191,7 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
         </div>
 
         {/* BARRA DE METADATOS */}
-        <div className="mt-5 pt-4 print:mt-3.5 print:pt-3 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-3 text-xs print:text-[11px]">
+        <div className="quote-print-meta mt-5 pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           <div>
             <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-zinc-400">
               Cliente / Razón Social
@@ -235,7 +235,7 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
       </header>
 
       {/* CUERPO DEL DOCUMENTO */}
-      <div className="px-5 py-6 sm:px-8 sm:py-7 print:px-6 print:py-5 space-y-6 print:space-y-4 flex-1">
+      <div className="quote-print-body px-5 py-6 sm:px-8 sm:py-7 space-y-6 flex-1">
         {/* RESUMEN / DIAGNÓSTICO OPCIONAL */}
         {quote.projectSummary?.trim() && (
           <section className="rounded-xl bg-[#F8F8FA] border border-zinc-200 border-l-4 border-l-[#FF4D00] p-4 break-inside-avoid">
@@ -275,11 +275,11 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
 
         {/* BLOQUE DE CONDICIONES + INVERSIÓN TOTAL (PROTEGIDO CONTRA CORTES DE PÁGINA) */}
         <section
-          className={`grid grid-cols-1 ${
+          className={`${
             hasInfoBlocks
-              ? 'md:grid-cols-[1.18fr_0.82fr] print:grid-cols-[1.22fr_0.78fr]'
-              : 'md:grid-cols-1 print:grid-cols-1'
-          } gap-4 print:gap-3.5 break-inside-avoid`}
+              ? 'quote-print-invest grid grid-cols-1 md:grid-cols-[1.18fr_0.82fr]'
+              : 'quote-print-invest-single grid grid-cols-1'
+          } gap-4 break-inside-avoid`}
         >
           {hasInfoBlocks && (
             <div className="space-y-3">
@@ -406,7 +406,7 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
       </div>
 
       {/* PIE CORPORATIVO */}
-      <footer className="bg-[#F4F4F6] border-t border-zinc-200 px-5 py-4 sm:px-8 print:px-6 print:py-3 flex flex-col sm:flex-row print:flex-row sm:items-center print:items-center sm:justify-between print:justify-between gap-3 text-[11px] print:text-[10px] text-zinc-600">
+      <footer className="quote-print-footer bg-[#F4F4F6] border-t border-zinc-200 px-5 py-4 sm:px-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[11px] text-zinc-600">
         <div className="leading-relaxed">
           <strong className="text-[#141416]">{h.brandName}</strong> · {h.legalName} (RIF: {h.rif})
           {h.location ? ` · ${h.location}` : ''}
