@@ -259,7 +259,7 @@ export default function CotizadorApp() {
     const url = buildShareUrl(q.shareSlug);
     const phone = normalizeWhatsappNumber(q.clientPhone);
     const msg = encodeURIComponent(
-      `Hola ${q.clientName} 👋\nTe comparto la cotización *${q.quoteNumber}* de *${
+      `Hola ${q.clientName},\nTe comparto la cotización *${q.quoteNumber}* de *${
         q.header.brandName || 'RAQ Servicios'
       }* (${q.projectTitle || 'Propuesta Comercial'}) por *${formatUSD(
         q.totalUsd
@@ -765,7 +765,7 @@ export default function CotizadorApp() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0D0E12] text-white pb-24 sm:pb-14">
+    <div className="min-h-screen bg-[#0D0E12] text-white pb-24 sm:pb-14 print:min-h-0 print:bg-white print:pb-0">
       {/* BARRA SUPERIOR FIJA */}
       <header className="no-print sticky top-0 z-40 bg-[#0D0E12]/92 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -1542,57 +1542,101 @@ export default function CotizadorApp() {
               </div>
             </div>
 
-            {/* BARRA TOTAL Y GUARDAR */}
-            <div className="rounded-2xl bg-[#14151B] border border-white/10 border-t-4 border-t-[#FF4D00] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-widest text-[#FF7E47]">
-                  Total Inversión · Puerto Libre (Exento de IVA)
-                </div>
-                <div className="flex items-baseline gap-3 flex-wrap mt-1">
-                  <span className="text-3xl font-extrabold text-white">
-                    {formatUSD(totals.totalUsd)}
-                  </span>
-                  {draft.showBs && draft.bcvRate > 0 && (
-                    <span className="text-sm font-bold text-zinc-300">
-                      ≈ {formatBs(totals.totalUsd * draft.bcvRate)}
+            {/* BARRA TOTAL Y GUARDAR + ACCIONES RÁPIDAS DE COMPARTIR */}
+            <div className="rounded-2xl bg-[#14151B] border border-white/10 border-t-4 border-t-[#FF4D00] p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-widest text-[#FF7E47]">
+                    Total Inversión · Puerto Libre (Exento de IVA)
+                  </div>
+                  <div className="flex items-baseline gap-3 flex-wrap mt-1">
+                    <span className="text-3xl font-extrabold text-white">
+                      {formatUSD(totals.totalUsd)}
                     </span>
+                    {draft.showBs && draft.bcvRate > 0 && (
+                      <span className="text-sm font-bold text-zinc-300">
+                        ≈ {formatBs(totals.totalUsd * draft.bcvRate)}
+                      </span>
+                    )}
+                  </div>
+                  {draft.separateSections && (
+                    <div className="text-xs text-zinc-400 mt-1">
+                      Equipos:{' '}
+                      <strong className="text-zinc-200">{formatUSD(totals.subtotalEquipment)}</strong>{' '}
+                      + Servicios:{' '}
+                      <strong className="text-zinc-200">{formatUSD(totals.subtotalServices)}</strong>
+                      {totals.discountUsd > 0 && ` − Desc. ${formatUSD(totals.discountUsd)}`}
+                    </div>
                   )}
                 </div>
-                {draft.separateSections && (
-                  <div className="text-xs text-zinc-400 mt-1">
-                    Equipos: <strong className="text-zinc-200">{formatUSD(totals.subtotalEquipment)}</strong>{' '}
-                    + Servicios: <strong className="text-zinc-200">{formatUSD(totals.subtotalServices)}</strong>
-                    {totals.discountUsd > 0 && ` − Desc. ${formatUSD(totals.discountUsd)}`}
+
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewQuote(draftAsPreviewQuote())}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/[0.07] hover:bg-white/12 border border-white/15 text-white text-xs font-extrabold transition-colors"
+                  >
+                    <Eye size={15} />
+                    <span>Vista Previa / PDF</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveQuote}
+                    disabled={saving}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#FF4D00] hover:bg-[#ff5e1a] text-white text-xs font-extrabold shadow-lg shadow-[#FF4D00]/30 disabled:opacity-50 transition-all"
+                  >
+                    {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                    <span>
+                      {saving
+                        ? 'Guardando...'
+                        : draft.id
+                        ? 'Guardar Cambios'
+                        : 'Guardar y Generar Enlace'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* ACCIONES RÁPIDAS AQUÍ ABAJO (SIN TENER QUE SUBIR AL TOPE) */}
+              {lastSavedQuote && (
+                <div className="pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                  <div className="text-xs text-emerald-300 font-bold">
+                    ✓ Lista {lastSavedQuote.quoteNumber} · envía o copia directo desde aquí:
                   </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setPreviewQuote(draftAsPreviewQuote())}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/[0.07] hover:bg-white/12 border border-white/15 text-white text-xs font-extrabold transition-colors"
-                >
-                  <Eye size={15} />
-                  <span>Vista Previa / PDF</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveQuote}
-                  disabled={saving}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#FF4D00] hover:bg-[#ff5e1a] text-white text-xs font-extrabold shadow-lg shadow-[#FF4D00]/30 disabled:opacity-50 transition-all"
-                >
-                  {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                  <span>
-                    {saving
-                      ? 'Guardando...'
-                      : draft.id
-                      ? 'Guardar Cambios'
-                      : 'Guardar y Generar Enlace'}
-                  </span>
-                </button>
-              </div>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={buildWhatsappHrefForQuote(lastSavedQuote)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold"
+                    >
+                      <MessageCircle size={14} />
+                      <span>WhatsApp</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyShareLink(lastSavedQuote.shareSlug)}
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold"
+                    >
+                      {copiedSlug === lastSavedQuote.shareSlug ? (
+                        <Check size={14} className="text-emerald-400" />
+                      ) : (
+                        <Copy size={14} />
+                      )}
+                      <span>Copiar Enlace</span>
+                    </button>
+                    <Link
+                      href={`/c/${lastSavedQuote.shareSlug}`}
+                      target="_blank"
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold"
+                    >
+                      <ExternalLink size={14} />
+                      <span>Abrir / PDF</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -2617,7 +2661,7 @@ export default function CotizadorApp() {
 
       {/* MODAL DE VISTA PREVIA / IMPRESIÓN PDF */}
       {previewQuote && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print:p-0 print:bg-white print:static">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print:p-[8mm] print:bg-white print:static print:overflow-visible">
           <div className="no-print max-w-[820px] mx-auto mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-zinc-300">
               Vista Previa Oficial · {previewQuote.quoteNumber}

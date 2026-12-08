@@ -22,10 +22,37 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+  const title = `Cotización ${quote.quoteNumber} · ${quote.clientName} | RAQ Servicios`;
+  const description = `${
+    quote.projectTitle || 'Propuesta Técnica y Comercial'
+  } · Total: ${formatUSD(quote.totalUsd)} (Exento de IVA — Puerto Libre)`;
+
   return {
-    title: `${quote.quoteNumber} · ${quote.clientName} | RAQ Servicios`,
-    description: `${quote.projectTitle || 'Propuesta Comercial'} · Total ${formatUSD(quote.totalUsd)} · RAQ Servicios`,
+    title,
+    description,
     robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      url: `https://www.serviciosraq.com/c/${quote.shareSlug}`,
+      siteName: 'RAQ Servicios · Cotizaciones',
+      images: [
+        {
+          url: '/og-cotizacion-raq.png',
+          width: 1200,
+          height: 630,
+          alt: `Cotización ${quote.quoteNumber} · RAQ Servicios`,
+        },
+      ],
+      locale: 'es_VE',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/og-cotizacion-raq.png'],
+    },
   };
 }
 
@@ -60,7 +87,7 @@ export default async function PublicShareQuotePage({
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0E12] print:bg-white flex flex-col">
+    <div className="min-h-screen bg-[#0D0E12] print:bg-white print:min-h-0 flex flex-col">
       <div className="no-print max-w-[820px] w-full mx-auto px-4 pt-5 pb-3 flex items-center justify-between gap-2 text-xs text-zinc-400">
         <span>
           Documento digital oficial · <strong className="text-white">{quote.quoteNumber}</strong>
@@ -70,7 +97,7 @@ export default async function PublicShareQuotePage({
         </span>
       </div>
 
-      <main className="flex-1 px-3 sm:px-4 pb-6 print:p-0">
+      <main className="flex-1 px-3 sm:px-4 pb-6 print:p-[8mm]">
         <QuoteDocument quote={quote} />
       </main>
 

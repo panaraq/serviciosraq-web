@@ -29,7 +29,7 @@ export const metadata: Metadata = {
       'Aliado Comercial Oficial Inter en Margarita. Fibra óptica, redes MikroTik, CCTV IP y plataformas propias: PorTi, RondaSegura y RAQlive.',
     url: 'https://www.serviciosraq.com',
     siteName: 'RAQ Servicios',
-    images: [{ url: '/servicios-raq.png', width: 900, height: 385, alt: 'RAQ Servicios' }],
+    images: [{ url: '/og-serviciosraq.png', width: 1200, height: 630, alt: 'RAQ Servicios' }],
     locale: 'es_VE',
     type: 'website',
   },
