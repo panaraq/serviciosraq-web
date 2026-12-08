@@ -252,7 +252,7 @@ export default function CotizadorApp() {
     if (typeof window !== 'undefined') {
       return `${window.location.origin}/c/${slug}`;
     }
-    return `https://cotizar.serviciosraq.com/c/${slug}`;
+    return `https://www.serviciosraq.com/c/${slug}`;
   };
 
   const buildWhatsappHrefForQuote = (q: CotizadorQuote) => {

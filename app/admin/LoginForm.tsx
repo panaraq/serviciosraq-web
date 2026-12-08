@@ -49,7 +49,7 @@ export default function LoginForm({
             {isCotizador ? (
               <>
                 Ingresa tu clave privada para crear cotizaciones, ver tu historial y gestionar
-                clientes en <strong className="text-white">cotizar.serviciosraq.com</strong>.
+                clientes en <strong className="text-white">serviciosraq.com/admin/cotizador</strong>.
               </>
             ) : (
               <>
