@@ -1,5 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import {
   Laptop,
   ShieldCheck,
@@ -40,6 +42,11 @@ import { InterAllyLogo, RaqLogoF2 } from '@/components/BrandMarks';
 export const dynamic = 'force-dynamic';
 
 export default async function LandingPage() {
+  const host = (await headers()).get('host')?.toLowerCase() ?? '';
+  if (host.startsWith('cotizar.')) {
+    redirect('/admin/cotizador');
+  }
+
   const data = await loadLandingData();
 
   const iconMap: Record<string, LucideIcon> = {

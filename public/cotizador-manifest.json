@@ -1,0 +1,24 @@
+{
+  "name": "Cotizador RAQ Servicios",
+  "short_name": "Cotizador RAQ",
+  "description": "Generador privado de cotizaciones, clientes, catálogo e historial de RAQ Servicios.",
+  "start_url": "/admin/cotizador",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0D0E12",
+  "theme_color": "#0D0E12",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon_src.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

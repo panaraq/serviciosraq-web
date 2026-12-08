@@ -6,7 +6,13 @@ import { useRouter } from 'next/navigation';
 import { login } from '@/actions/auth.actions';
 import { RaqLogoF2 } from '@/components/BrandMarks';
 
-export default function LoginForm() {
+export default function LoginForm({
+  redirectTo = '/admin/editor',
+  isCotizador = false,
+}: {
+  redirectTo?: string;
+  isCotizador?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,7 +24,7 @@ export default function LoginForm() {
     try {
       const result = await login(new FormData(e.currentTarget));
       if (result.success) {
-        router.push('/admin/editor');
+        router.push(redirectTo);
         router.refresh();
         return;
       }
@@ -36,10 +42,21 @@ export default function LoginForm() {
           <div className="flex justify-center">
             <RaqLogoF2 className="w-[138px] h-[56px]" />
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Panel Administrador</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">
+            {isCotizador ? 'Cotizador RAQ' : 'Panel Administrador'}
+          </h1>
           <p className="text-sm text-zinc-400">
-            Ingresa tu clave de acceso para editar textos, plataformas, enlaces, fotos y contacto de{' '}
-            <strong className="text-white">serviciosraq.com</strong>.
+            {isCotizador ? (
+              <>
+                Ingresa tu clave privada para crear cotizaciones, ver tu historial y gestionar
+                clientes en <strong className="text-white">cotizar.serviciosraq.com</strong>.
+              </>
+            ) : (
+              <>
+                Ingresa tu clave de acceso para editar textos, plataformas, enlaces, fotos y
+                contacto de <strong className="text-white">serviciosraq.com</strong>.
+              </>
+            )}
           </p>
         </div>
 
@@ -76,7 +93,11 @@ export default function LoginForm() {
             disabled={loading}
             className="w-full py-4 bg-[#FF4D00] hover:bg-[#ff5e1a] text-white font-extrabold rounded-xl shadow-lg shadow-[#FF4D00]/25 active:scale-[0.98] transition-all text-base disabled:opacity-50"
           >
-            {loading ? 'Validando...' : 'Entrar al Editor'}
+            {loading
+              ? 'Validando...'
+              : isCotizador
+              ? 'Entrar al Cotizador'
+              : 'Entrar al Editor'}
           </button>
         </form>
 

@@ -315,6 +315,13 @@ export default function LandingEditor() {
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <Link
+              href="/admin/cotizador"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FF4D00]/15 border border-[#FF4D00]/40 text-xs font-extrabold text-[#FF7E47] hover:bg-[#FF4D00] hover:text-white transition-colors"
+            >
+              <span>Cotizador RAQ</span>
+            </Link>
+
+            <Link
               href="/"
               target="_blank"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/12 text-xs font-bold text-zinc-200 hover:bg-white/10 transition-colors"
