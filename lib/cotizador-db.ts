@@ -9,6 +9,7 @@ import {
   extractHeaderSnapshot,
   formatQuoteNumber,
   getVenezuelaTodayISO,
+  type CashDiscountMode,
   type CotizadorCatalogItem,
   type CotizadorClient,
   type CotizadorQuote,
@@ -90,6 +91,22 @@ function mapSettings(row: RawRow | null): CotizadorSettings {
       DEFAULT_COTIZADOR_SETTINGS.defaultWarrantyText
     ),
     defaultSeparateSections: bool(row.default_separate_sections, false),
+    defaultCashDiscountEnabled: bool(row.default_cash_discount_enabled, false),
+    defaultCashDiscountMode:
+      str(row.default_cash_discount_mode, 'percent') === 'fixed' ? 'fixed' : 'percent',
+    defaultCashDiscountValue: num(
+      row.default_cash_discount_value,
+      DEFAULT_COTIZADOR_SETTINGS.defaultCashDiscountValue
+    ),
+    defaultCashDiscountNote: str(
+      row.default_cash_discount_note,
+      DEFAULT_COTIZADOR_SETTINGS.defaultCashDiscountNote
+    ),
+    defaultTurnkeyEnabled: bool(row.default_turnkey_enabled, false),
+    defaultTurnkeyText: str(
+      row.default_turnkey_text,
+      DEFAULT_COTIZADOR_SETTINGS.defaultTurnkeyText
+    ),
   };
 }
 
@@ -155,6 +172,14 @@ function parseHeaderJson(raw: unknown, fallback: QuoteHeaderSnapshot): QuoteHead
 
 function mapQuote(row: RawRow, fallbackHeader: QuoteHeaderSnapshot): CotizadorQuote {
   const statusStr = str(row.status, 'Borrador') as QuoteStatus;
+  const summaryText = str(row.project_summary);
+  const cashMode: CashDiscountMode =
+    str(row.cash_discount_mode, 'percent') === 'fixed' ? 'fixed' : 'percent';
+  const totalUsd = num(row.total_usd, 0);
+  const cashDiscountEnabled = bool(row.cash_discount_enabled, false);
+  const cashDiscountAmount = num(row.cash_discount_amount, 0);
+  const cashTotalRaw = num(row.cash_total_usd, 0);
+
   return {
     id: str(row.id),
     quoteNumber: str(row.quote_number),
@@ -170,13 +195,22 @@ function mapQuote(row: RawRow, fallbackHeader: QuoteHeaderSnapshot): CotizadorQu
     clientAddress: str(row.client_address),
     clientEmail: str(row.client_email),
     projectTitle: str(row.project_title),
-    projectSummary: str(row.project_summary),
+    projectSummary: summaryText,
+    workDescEnabled: bool(row.work_desc_enabled, Boolean(summaryText.trim())),
+    turnkeyEnabled: bool(row.turnkey_enabled, false),
+    turnkeyText: str(row.turnkey_text),
     separateSections: bool(row.separate_sections, false),
     items: parseItemsJson(row.items_json),
     subtotalEquipment: num(row.subtotal_equipment, 0),
     subtotalServices: num(row.subtotal_services, 0),
     discountUsd: num(row.discount_usd, 0),
-    totalUsd: num(row.total_usd, 0),
+    totalUsd,
+    cashDiscountEnabled,
+    cashDiscountMode: cashMode,
+    cashDiscountValue: num(row.cash_discount_value, 0),
+    cashDiscountAmount,
+    cashTotalUsd: cashDiscountEnabled && cashTotalRaw > 0 ? cashTotalRaw : Math.max(0, totalUsd - cashDiscountAmount),
+    cashDiscountNote: str(row.cash_discount_note),
     showBs: bool(row.show_bs, false),
     bcvRate: num(row.bcv_rate, 0),
     paymentEnabled: bool(row.payment_enabled, true),
@@ -230,6 +264,12 @@ export async function saveCotizadorSettings(settings: CotizadorSettings): Promis
         default_warranty_enabled = ?,
         default_warranty_text = ?,
         default_separate_sections = ?,
+        default_cash_discount_enabled = ?,
+        default_cash_discount_mode = ?,
+        default_cash_discount_value = ?,
+        default_cash_discount_note = ?,
+        default_turnkey_enabled = ?,
+        default_turnkey_text = ?,
         updated_at = datetime('now')
        WHERE id = 1`
     )
@@ -258,7 +298,13 @@ export async function saveCotizadorSettings(settings: CotizadorSettings): Promis
       settings.defaultConditionsText,
       settings.defaultWarrantyEnabled ? 1 : 0,
       settings.defaultWarrantyText,
-      settings.defaultSeparateSections ? 1 : 0
+      settings.defaultSeparateSections ? 1 : 0,
+      settings.defaultCashDiscountEnabled ? 1 : 0,
+      settings.defaultCashDiscountMode === 'fixed' ? 'fixed' : 'percent',
+      Number(settings.defaultCashDiscountValue) || 0,
+      settings.defaultCashDiscountNote,
+      settings.defaultTurnkeyEnabled ? 1 : 0,
+      settings.defaultTurnkeyText
     )
     .run();
   return getCotizadorSettings();
@@ -410,7 +456,13 @@ export async function saveCotizadorQuote(
 ): Promise<{ quote: CotizadorQuote; nextNumber: number; savedClient?: CotizadorClient }> {
   const db = requireD1();
   const settings = await getCotizadorSettings();
-  const totals = computeQuoteTotals(payload.items, payload.discountUsd);
+  const totals = computeQuoteTotals(payload.items, payload.discountUsd, {
+    enabled: payload.cashDiscountEnabled,
+    mode: payload.cashDiscountMode,
+    value: payload.cashDiscountValue,
+  });
+  const cashMode: CashDiscountMode = payload.cashDiscountMode === 'fixed' ? 'fixed' : 'percent';
+  const cashValue = Math.max(0, Number(payload.cashDiscountValue) || 0);
   const headerSnapshot = extractHeaderSnapshot(payload.header || settings);
 
   let clientId = payload.clientId || null;
@@ -477,12 +529,21 @@ export async function saveCotizadorQuote(
           client_email = ?,
           project_title = ?,
           project_summary = ?,
+          work_desc_enabled = ?,
+          turnkey_enabled = ?,
+          turnkey_text = ?,
           separate_sections = ?,
           items_json = ?,
           subtotal_equipment = ?,
           subtotal_services = ?,
           discount_usd = ?,
           total_usd = ?,
+          cash_discount_enabled = ?,
+          cash_discount_mode = ?,
+          cash_discount_value = ?,
+          cash_discount_amount = ?,
+          cash_total_usd = ?,
+          cash_discount_note = ?,
           show_bs = ?,
           bcv_rate = ?,
           payment_enabled = ?,
@@ -507,12 +568,21 @@ export async function saveCotizadorQuote(
         payload.clientEmail.trim(),
         payload.projectTitle.trim(),
         payload.projectSummary.trim(),
+        payload.workDescEnabled ? 1 : 0,
+        payload.turnkeyEnabled ? 1 : 0,
+        payload.turnkeyText,
         payload.separateSections ? 1 : 0,
         JSON.stringify(normalizedItems),
         totals.subtotalEquipment,
         totals.subtotalServices,
         totals.discountUsd,
         totals.totalUsd,
+        payload.cashDiscountEnabled ? 1 : 0,
+        cashMode,
+        cashValue,
+        totals.cashDiscountAmount,
+        totals.cashTotalUsd,
+        payload.cashDiscountNote.trim(),
         payload.showBs ? 1 : 0,
         Number(payload.bcvRate) || 0,
         payload.paymentEnabled ? 1 : 0,
@@ -551,12 +621,15 @@ export async function saveCotizadorQuote(
       `INSERT INTO cotizador_quotes (
         id, quote_number, seq_number, share_slug, issue_date, validity, status,
         client_id, client_name, client_doc, client_phone, client_address, client_email,
-        project_title, project_summary, separate_sections, items_json,
+        project_title, project_summary, work_desc_enabled, turnkey_enabled, turnkey_text,
+        separate_sections, items_json,
         subtotal_equipment, subtotal_services, discount_usd, total_usd,
+        cash_discount_enabled, cash_discount_mode, cash_discount_value,
+        cash_discount_amount, cash_total_usd, cash_discount_note,
         show_bs, bcv_rate,
         payment_enabled, payment_text, conditions_enabled, conditions_text,
         warranty_enabled, warranty_text, header_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -574,12 +647,21 @@ export async function saveCotizadorQuote(
       payload.clientEmail.trim(),
       payload.projectTitle.trim(),
       payload.projectSummary.trim(),
+      payload.workDescEnabled ? 1 : 0,
+      payload.turnkeyEnabled ? 1 : 0,
+      payload.turnkeyText,
       payload.separateSections ? 1 : 0,
       JSON.stringify(normalizedItems),
       totals.subtotalEquipment,
       totals.subtotalServices,
       totals.discountUsd,
       totals.totalUsd,
+      payload.cashDiscountEnabled ? 1 : 0,
+      cashMode,
+      cashValue,
+      totals.cashDiscountAmount,
+      totals.cashTotalUsd,
+      payload.cashDiscountNote.trim(),
       payload.showBs ? 1 : 0,
       Number(payload.bcvRate) || 0,
       payload.paymentEnabled ? 1 : 0,

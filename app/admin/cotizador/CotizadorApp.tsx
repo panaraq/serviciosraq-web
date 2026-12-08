@@ -56,6 +56,7 @@ import {
   formatUSD,
   getVenezuelaTodayISO,
   normalizeWhatsappNumber,
+  type CashDiscountMode,
   type CotizadorCatalogItem,
   type CotizadorClient,
   type CotizadorQuote,
@@ -106,9 +107,16 @@ interface QuoteDraft {
   saveClientToDirectory: boolean;
   projectTitle: string;
   projectSummary: string;
+  workDescEnabled: boolean;
+  turnkeyEnabled: boolean;
+  turnkeyText: string;
   separateSections: boolean;
   items: QuoteLineItem[];
   discountUsd: number;
+  cashDiscountEnabled: boolean;
+  cashDiscountMode: CashDiscountMode;
+  cashDiscountValue: number;
+  cashDiscountNote: string;
   showBs: boolean;
   bcvRate: number;
   paymentEnabled: boolean;
@@ -134,9 +142,16 @@ function makeFreshDraft(s: CotizadorSettings): QuoteDraft {
     saveClientToDirectory: true,
     projectTitle: '',
     projectSummary: '',
+    workDescEnabled: false,
+    turnkeyEnabled: s.defaultTurnkeyEnabled,
+    turnkeyText: s.defaultTurnkeyText,
     separateSections: s.defaultSeparateSections,
     items: [],
     discountUsd: 0,
+    cashDiscountEnabled: s.defaultCashDiscountEnabled,
+    cashDiscountMode: s.defaultCashDiscountMode,
+    cashDiscountValue: s.defaultCashDiscountValue,
+    cashDiscountNote: s.defaultCashDiscountNote,
     showBs: false,
     bcvRate: s.defaultBcvRate || 52.0,
     paymentEnabled: s.defaultPaymentEnabled,
@@ -180,7 +195,6 @@ export default function CotizadorApp() {
   const [draft, setDraft] = useState<QuoteDraft>(() => makeFreshDraft(DEFAULT_COTIZADOR_SETTINGS));
   const [lastSavedQuote, setLastSavedQuote] = useState<CotizadorQuote | null>(null);
   const [catalogQuickFilter, setCatalogQuickFilter] = useState<'all' | QuoteItemType>('all');
-  const [showSummaryBox, setShowSummaryBox] = useState(false);
   const [showHeaderOverride, setShowHeaderOverride] = useState(false);
   const [previewQuote, setPreviewQuote] = useState<CotizadorQuote | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -239,8 +253,19 @@ export default function CotizadorApp() {
   }, []);
 
   const totals = useMemo(
-    () => computeQuoteTotals(draft.items, draft.discountUsd),
-    [draft.items, draft.discountUsd]
+    () =>
+      computeQuoteTotals(draft.items, draft.discountUsd, {
+        enabled: draft.cashDiscountEnabled,
+        mode: draft.cashDiscountMode,
+        value: draft.cashDiscountValue,
+      }),
+    [
+      draft.items,
+      draft.discountUsd,
+      draft.cashDiscountEnabled,
+      draft.cashDiscountMode,
+      draft.cashDiscountValue,
+    ]
   );
 
   const nextCorrelativeLabel = useMemo(
@@ -258,12 +283,16 @@ export default function CotizadorApp() {
   const buildWhatsappHrefForQuote = (q: CotizadorQuote) => {
     const url = buildShareUrl(q.shareSlug);
     const phone = normalizeWhatsappNumber(q.clientPhone);
+    const cashLine =
+      q.cashDiscountEnabled && q.cashDiscountAmount > 0
+        ? `\nPrecio especial pagando en divisas ($): *${formatUSD(q.cashTotalUsd)}*`
+        : '';
     const msg = encodeURIComponent(
       `Hola ${q.clientName},\nTe comparto la cotización *${q.quoteNumber}* de *${
         q.header.brandName || 'RAQ Servicios'
       }* (${q.projectTitle || 'Propuesta Comercial'}) por *${formatUSD(
         q.totalUsd
-      )}*.\n\nPuedes revisarla y descargar el PDF aquí:\n${url}`
+      )}*.${cashLine}\n\nPuedes revisarla y descargar el PDF aquí:\n${url}`
     );
     return phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
   };
@@ -398,12 +427,21 @@ export default function CotizadorApp() {
     clientEmail: draft.clientEmail,
     projectTitle: draft.projectTitle || 'Propuesta Comercial',
     projectSummary: draft.projectSummary,
+    workDescEnabled: draft.workDescEnabled,
+    turnkeyEnabled: draft.turnkeyEnabled,
+    turnkeyText: draft.turnkeyText,
     separateSections: draft.separateSections,
     items: draft.items,
     subtotalEquipment: totals.subtotalEquipment,
     subtotalServices: totals.subtotalServices,
     discountUsd: totals.discountUsd,
     totalUsd: totals.totalUsd,
+    cashDiscountEnabled: draft.cashDiscountEnabled,
+    cashDiscountMode: draft.cashDiscountMode,
+    cashDiscountValue: draft.cashDiscountValue,
+    cashDiscountAmount: totals.cashDiscountAmount,
+    cashTotalUsd: totals.cashTotalUsd,
+    cashDiscountNote: draft.cashDiscountNote,
     showBs: draft.showBs,
     bcvRate: draft.bcvRate,
     paymentEnabled: draft.paymentEnabled,
@@ -439,9 +477,16 @@ export default function CotizadorApp() {
       saveClientToDirectory: draft.saveClientToDirectory,
       projectTitle: draft.projectTitle,
       projectSummary: draft.projectSummary,
+      workDescEnabled: draft.workDescEnabled,
+      turnkeyEnabled: draft.turnkeyEnabled,
+      turnkeyText: draft.turnkeyText,
       separateSections: draft.separateSections,
       items: draft.items,
       discountUsd: draft.discountUsd,
+      cashDiscountEnabled: draft.cashDiscountEnabled,
+      cashDiscountMode: draft.cashDiscountMode,
+      cashDiscountValue: draft.cashDiscountValue,
+      cashDiscountNote: draft.cashDiscountNote,
       showBs: draft.showBs,
       bcvRate: draft.bcvRate,
       paymentEnabled: draft.paymentEnabled,
@@ -500,7 +545,6 @@ export default function CotizadorApp() {
     }
     setDraft(fresh);
     setLastSavedQuote(null);
-    setShowSummaryBox(false);
     setShowHeaderOverride(false);
     setTab('nueva');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -523,12 +567,19 @@ export default function CotizadorApp() {
       saveClientToDirectory: false,
       projectTitle: q.projectTitle,
       projectSummary: q.projectSummary,
+      workDescEnabled: q.workDescEnabled,
+      turnkeyEnabled: q.turnkeyEnabled,
+      turnkeyText: q.turnkeyText || settings.defaultTurnkeyText,
       separateSections: q.separateSections,
       items: q.items.map((it, idx) => ({
         ...it,
         id: asDuplicate ? `dup_${Date.now()}_${idx}` : it.id,
       })),
       discountUsd: q.discountUsd,
+      cashDiscountEnabled: q.cashDiscountEnabled,
+      cashDiscountMode: q.cashDiscountMode,
+      cashDiscountValue: q.cashDiscountValue,
+      cashDiscountNote: q.cashDiscountNote || settings.defaultCashDiscountNote,
       showBs: q.showBs,
       bcvRate: q.bcvRate || settings.defaultBcvRate,
       paymentEnabled: q.paymentEnabled,
@@ -539,7 +590,6 @@ export default function CotizadorApp() {
       warrantyText: q.warrantyText,
       header: asDuplicate ? extractHeaderSnapshot(settings) : extractHeaderSnapshot(q.header),
     });
-    setShowSummaryBox(Boolean(q.projectSummary?.trim()));
     setShowHeaderOverride(false);
     setLastSavedQuote(asDuplicate ? null : q);
     setTab('nueva');
@@ -1037,7 +1087,7 @@ export default function CotizadorApp() {
                 </div>
               </div>
 
-              {/* PROYECTO Y OPCIONALES DE ENCABEZADO */}
+              {/* PROYECTO, DESCRIPCIÓN DEL TRABAJO Y ENCABEZADO */}
               <div className="pt-2 border-t border-white/[0.06] space-y-3">
                 <div>
                   <label className={labelCls}>Título / Asunto de la Cotización</label>
@@ -1049,16 +1099,34 @@ export default function CotizadorApp() {
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowSummaryBox((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-zinc-300 hover:text-white"
-                  >
-                    {showSummaryBox ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    <span>Resumen / Diagnóstico (Opcional)</span>
-                  </button>
+                {/* DESCRIPCIÓN DEL TRABAJO A REALIZAR (CON INTERRUPTOR ON/OFF) */}
+                <div className="rounded-xl bg-[#0D0E12] border border-white/10 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-200">
+                        Descripción del Trabajo a Realizar
+                      </span>
+                      <span className="ml-2 text-[11px] text-zinc-500">
+                        {draft.workDescEnabled ? 'Visible en la cotización' : 'Oculta (no aparecerá)'}
+                      </span>
+                    </div>
+                    <Toggle
+                      active={draft.workDescEnabled}
+                      onChange={(v) => setDraft((p) => ({ ...p, workDescEnabled: v }))}
+                    />
+                  </div>
+                  {draft.workDescEnabled && (
+                    <textarea
+                      rows={3}
+                      className={inputCls}
+                      placeholder="Explica con claridad el trabajo a ejecutar, alcance, puntos a intervenir o solución propuesta..."
+                      value={draft.projectSummary}
+                      onChange={(e) => setDraft((p) => ({ ...p, projectSummary: e.target.value }))}
+                    />
+                  )}
+                </div>
 
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setShowHeaderOverride((v) => !v)}
@@ -1068,21 +1136,6 @@ export default function CotizadorApp() {
                     <span>Personalizar Encabezado en esta Cotización</span>
                   </button>
                 </div>
-
-                {showSummaryBox && (
-                  <div>
-                    <label className={labelCls}>
-                      Resumen Ejecutivo / Diagnóstico (si queda vacío no aparece)
-                    </label>
-                    <textarea
-                      rows={3}
-                      className={inputCls}
-                      placeholder="Describe brevemente el diagnóstico o alcance general..."
-                      value={draft.projectSummary}
-                      onChange={(e) => setDraft((p) => ({ ...p, projectSummary: e.target.value }))}
-                    />
-                  </div>
-                )}
 
                 {showHeaderOverride && (
                   <div className="rounded-xl bg-[#0D0E12] border border-white/10 p-4 space-y-3">
@@ -1407,58 +1460,205 @@ export default function CotizadorApp() {
                 </div>
               )}
 
-              {/* DESCUENTO + TASA BCV OPCIONAL */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-white/[0.08] items-end">
-                <div>
-                  <label className={labelCls}>Descuento Opcional ($ USD)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className={inputCls}
-                    value={draft.discountUsd}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, discountUsd: Math.max(0, parseFloat(e.target.value) || 0) }))
-                    }
-                  />
-                </div>
-                <div className="flex items-center justify-between sm:justify-start gap-3 pb-2">
-                  <Toggle
-                    active={draft.showBs}
-                    onChange={(v) => setDraft((p) => ({ ...p, showBs: v }))}
-                  />
-                  <span className="text-xs font-bold text-zinc-200">
-                    Mostrar equivalente en Bs. (BCV)
-                  </span>
-                </div>
-                {draft.showBs && (
+              {/* DESCUENTOS (NORMAL + INCENTIVO DIVISAS $) Y TASA BCV OPCIONAL */}
+              <div className="pt-3 border-t border-white/[0.08] space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                   <div>
-                    <label className={labelCls}>Tasa BCV del Día (Bs./USD)</label>
+                    <label className={labelCls}>Descuento Normal ($ USD · resta directo)</label>
                     <input
                       type="number"
                       min="0"
                       step="any"
                       className={inputCls}
-                      value={draft.bcvRate}
+                      value={draft.discountUsd}
                       onChange={(e) =>
-                        setDraft((p) => ({ ...p, bcvRate: parseFloat(e.target.value) || 0 }))
+                        setDraft((p) => ({
+                          ...p,
+                          discountUsd: Math.max(0, parseFloat(e.target.value) || 0),
+                        }))
                       }
                     />
                   </div>
-                )}
+                  <div className="flex items-center justify-between sm:justify-start gap-3 pb-2">
+                    <Toggle
+                      active={draft.showBs}
+                      onChange={(v) => setDraft((p) => ({ ...p, showBs: v }))}
+                    />
+                    <span className="text-xs font-bold text-zinc-200">
+                      Mostrar equivalente en Bs. (BCV)
+                    </span>
+                  </div>
+                  {draft.showBs && (
+                    <div>
+                      <label className={labelCls}>Tasa BCV del Día (Bs./USD)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        className={inputCls}
+                        value={draft.bcvRate}
+                        onChange={(e) =>
+                          setDraft((p) => ({ ...p, bcvRate: parseFloat(e.target.value) || 0 }))
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* INCENTIVO OPCIONAL POR PAGO EN DIVISAS ($) */}
+                <div className="rounded-xl bg-[#0D0E12] border border-emerald-500/25 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                        Descuento / Incentivo si Paga en Divisas ($)
+                      </div>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        {draft.cashDiscountEnabled
+                          ? 'Visible: muestra el Total normal y destaca aparte el Precio Especial pagando en divisas ($).'
+                          : 'Apagado: no se mostrará ningún precio especial en divisas.'}
+                      </p>
+                    </div>
+                    <Toggle
+                      active={draft.cashDiscountEnabled}
+                      onChange={(v) =>
+                        setDraft((p) => ({
+                          ...p,
+                          cashDiscountEnabled: v,
+                          cashDiscountValue:
+                            v && !p.cashDiscountValue
+                              ? settings.defaultCashDiscountValue || 10
+                              : p.cashDiscountValue,
+                          cashDiscountNote:
+                            v && !p.cashDiscountNote.trim()
+                              ? settings.defaultCashDiscountNote
+                              : p.cashDiscountNote,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  {draft.cashDiscountEnabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end pt-1">
+                      <div className="sm:col-span-3">
+                        <label className={labelCls}>Tipo de Incentivo</label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft((p) => ({ ...p, cashDiscountMode: 'percent' }))
+                            }
+                            className={`py-2 rounded-xl text-xs font-extrabold border ${
+                              draft.cashDiscountMode === 'percent'
+                                ? 'bg-emerald-600 text-white border-emerald-500'
+                                : 'bg-[#14151B] text-zinc-400 border-white/12'
+                            }`}
+                          >
+                            % Porc.
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDraft((p) => ({ ...p, cashDiscountMode: 'fixed' }))}
+                            className={`py-2 rounded-xl text-xs font-extrabold border ${
+                              draft.cashDiscountMode === 'fixed'
+                                ? 'bg-emerald-600 text-white border-emerald-500'
+                                : 'bg-[#14151B] text-zinc-400 border-white/12'
+                            }`}
+                          >
+                            $ Fijo
+                          </button>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className={labelCls}>
+                          {draft.cashDiscountMode === 'percent' ? 'Porcentaje (%)' : 'Descuento ($)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          className={inputCls}
+                          value={draft.cashDiscountValue}
+                          onChange={(e) =>
+                            setDraft((p) => ({
+                              ...p,
+                              cashDiscountValue: Math.max(0, parseFloat(e.target.value) || 0),
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-5">
+                        <label className={labelCls}>Nota visible del incentivo</label>
+                        <input
+                          className={inputCls}
+                          placeholder="Aplica pagando en divisas ($ USD efectivo o Zelle)."
+                          value={draft.cashDiscountNote}
+                          onChange={(e) =>
+                            setDraft((p) => ({ ...p, cashDiscountNote: e.target.value }))
+                          }
+                        />
+                      </div>
+                      <div className="sm:col-span-2 sm:text-right">
+                        <div className="text-[10px] font-bold uppercase text-emerald-400">
+                          En Divisas ($)
+                        </div>
+                        <div className="text-lg font-extrabold text-emerald-300">
+                          {formatUSD(totals.cashTotalUsd)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* BLOQUES OPCIONALES: FORMAS DE PAGO · CONDICIONES · GARANTÍA */}
+            {/* BLOQUES OPCIONALES: TRABAJO LLAVE EN MANO · FORMAS DE PAGO · CONDICIONES · GARANTÍA */}
             <div className="rounded-2xl bg-[#14151B] border border-white/10 p-4 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold">
-                  Formas de Pago, Condiciones y Garantía (100% Opcionales)
+                  Llave en Mano, Formas de Pago, Condiciones y Garantía (100% Opcionales)
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   Activa solo los bloques que apliquen a esta cotización. Si un interruptor está
                   apagado o el recuadro está vacío, <strong>no aparecerá en el documento ni en el PDF</strong>.
                 </p>
+              </div>
+
+              {/* TRABAJO LLAVE EN MANO */}
+              <div className="rounded-xl bg-[#0D0E12] border border-[#FF4D00]/30 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF7E47]">
+                      Trabajo Llave en Mano (Sin Sorpresas)
+                    </span>
+                    <span className="ml-2 text-[11px] text-zinc-500">
+                      {draft.turnkeyEnabled
+                        ? 'Visible (sello + nota de respaldo)'
+                        : 'Oculto (no aparecerá)'}
+                    </span>
+                  </div>
+                  <Toggle
+                    active={draft.turnkeyEnabled}
+                    onChange={(v) =>
+                      setDraft((p) => ({
+                        ...p,
+                        turnkeyEnabled: v,
+                        turnkeyText:
+                          v && !p.turnkeyText.trim()
+                            ? settings.defaultTurnkeyText
+                            : p.turnkeyText,
+                      }))
+                    }
+                  />
+                </div>
+                {draft.turnkeyEnabled && (
+                  <textarea
+                    rows={3}
+                    className={inputCls}
+                    placeholder="Indica el compromiso de entrega sin sorpresas ni costos ocultos..."
+                    value={draft.turnkeyText}
+                    onChange={(e) => setDraft((p) => ({ ...p, turnkeyText: e.target.value }))}
+                  />
+                )}
               </div>
 
               {/* FORMAS DE PAGO */}
@@ -1553,6 +1753,11 @@ export default function CotizadorApp() {
                     <span className="text-3xl font-extrabold text-white">
                       {formatUSD(totals.totalUsd)}
                     </span>
+                    {draft.cashDiscountEnabled && totals.cashDiscountAmount > 0 && (
+                      <span className="text-sm font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
+                        En divisas ($): {formatUSD(totals.cashTotalUsd)}
+                      </span>
+                    )}
                     {draft.showBs && draft.bcvRate > 0 && (
                       <span className="text-sm font-bold text-zinc-300">
                         ≈ {formatBs(totals.totalUsd * draft.bcvRate)}
@@ -2625,6 +2830,85 @@ export default function CotizadorApp() {
                     setSettings((p) => ({ ...p, defaultWarrantyText: e.target.value }))
                   }
                 />
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between">
+                  <label className={labelCls + ' mb-0'}>
+                    Trabajo Llave en Mano por Defecto (texto editable de compromiso sin sorpresas)
+                  </label>
+                  <Toggle
+                    active={settings.defaultTurnkeyEnabled}
+                    onChange={(v) => setSettings((p) => ({ ...p, defaultTurnkeyEnabled: v }))}
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  className={inputCls}
+                  value={settings.defaultTurnkeyText}
+                  onChange={(e) =>
+                    setSettings((p) => ({ ...p, defaultTurnkeyText: e.target.value }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between">
+                  <label className={labelCls + ' mb-0'}>
+                    Incentivo por Pago en Divisas ($) por Defecto
+                  </label>
+                  <Toggle
+                    active={settings.defaultCashDiscountEnabled}
+                    onChange={(v) =>
+                      setSettings((p) => ({ ...p, defaultCashDiscountEnabled: v }))
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className={labelCls}>Modo Base</label>
+                    <select
+                      className={inputCls}
+                      value={settings.defaultCashDiscountMode}
+                      onChange={(e) =>
+                        setSettings((p) => ({
+                          ...p,
+                          defaultCashDiscountMode:
+                            e.target.value === 'fixed' ? 'fixed' : 'percent',
+                        }))
+                      }
+                    >
+                      <option value="percent">Porcentaje (%)</option>
+                      <option value="fixed">Monto fijo ($)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelCls}>Valor Base</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      className={inputCls}
+                      value={settings.defaultCashDiscountValue}
+                      onChange={(e) =>
+                        setSettings((p) => ({
+                          ...p,
+                          defaultCashDiscountValue: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Nota Base del Incentivo</label>
+                    <input
+                      className={inputCls}
+                      value={settings.defaultCashDiscountNote}
+                      onChange={(e) =>
+                        setSettings((p) => ({ ...p, defaultCashDiscountNote: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
               </div>
 
               <button

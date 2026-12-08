@@ -1,4 +1,5 @@
 export type QuoteItemType = 'equipment' | 'service';
+export type CashDiscountMode = 'percent' | 'fixed';
 
 export type QuoteStatus = 'Borrador' | 'Enviada' | 'Aprobada' | 'Rechazada' | 'Vencida';
 
@@ -39,6 +40,12 @@ export interface CotizadorSettings extends QuoteHeaderSnapshot {
   defaultWarrantyEnabled: boolean;
   defaultWarrantyText: string;
   defaultSeparateSections: boolean;
+  defaultCashDiscountEnabled: boolean;
+  defaultCashDiscountMode: CashDiscountMode;
+  defaultCashDiscountValue: number;
+  defaultCashDiscountNote: string;
+  defaultTurnkeyEnabled: boolean;
+  defaultTurnkeyText: string;
 }
 
 export interface CotizadorClient {
@@ -91,12 +98,21 @@ export interface CotizadorQuote {
   clientEmail: string;
   projectTitle: string;
   projectSummary: string;
+  workDescEnabled: boolean;
+  turnkeyEnabled: boolean;
+  turnkeyText: string;
   separateSections: boolean;
   items: QuoteLineItem[];
   subtotalEquipment: number;
   subtotalServices: number;
   discountUsd: number;
   totalUsd: number;
+  cashDiscountEnabled: boolean;
+  cashDiscountMode: CashDiscountMode;
+  cashDiscountValue: number;
+  cashDiscountAmount: number;
+  cashTotalUsd: number;
+  cashDiscountNote: string;
   showBs: boolean;
   bcvRate: number;
   paymentEnabled: boolean;
@@ -124,9 +140,16 @@ export interface SaveQuotePayload {
   saveClientToDirectory?: boolean;
   projectTitle: string;
   projectSummary: string;
+  workDescEnabled: boolean;
+  turnkeyEnabled: boolean;
+  turnkeyText: string;
   separateSections: boolean;
   items: QuoteLineItem[];
   discountUsd: number;
+  cashDiscountEnabled: boolean;
+  cashDiscountMode: CashDiscountMode;
+  cashDiscountValue: number;
+  cashDiscountNote: string;
   showBs: boolean;
   bcvRate: number;
   paymentEnabled: boolean;
@@ -168,6 +191,13 @@ export const DEFAULT_COTIZADOR_SETTINGS: CotizadorSettings = {
   defaultWarrantyText:
     'Garantía directa RAQ en instalación, configuración y puesta en marcha en Isla de Margarita. Equipos cubiertos según garantía del fabricante.',
   defaultSeparateSections: false,
+  defaultCashDiscountEnabled: false,
+  defaultCashDiscountMode: 'percent',
+  defaultCashDiscountValue: 10,
+  defaultCashDiscountNote: 'Aplica pagando en divisas ($ USD efectivo o Zelle).',
+  defaultTurnkeyEnabled: false,
+  defaultTurnkeyText:
+    'Esta propuesta se ejecuta bajo modalidad Trabajo Llave en Mano: entregamos la solución 100% operativa, sin sorpresas ni cargos ocultos. Cualquier imprevisto técnico menor dentro del alcance acordado será asumido directamente por RAQ Servicios.',
 };
 
 export function extractHeaderSnapshot(s: QuoteHeaderSnapshot): QuoteHeaderSnapshot {
@@ -193,7 +223,11 @@ export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
-export function computeQuoteTotals(items: QuoteLineItem[], discountUsd = 0) {
+export function computeQuoteTotals(
+  items: QuoteLineItem[],
+  discountUsd = 0,
+  cashOpts?: { enabled?: boolean; mode?: CashDiscountMode; value?: number }
+) {
   let subtotalEquipment = 0;
   let subtotalServices = 0;
 
@@ -212,7 +246,28 @@ export function computeQuoteTotals(items: QuoteLineItem[], discountUsd = 0) {
   const discount = Math.max(0, Math.min(gross, round2(discountUsd)));
   const totalUsd = round2(Math.max(0, gross - discount));
 
-  return { subtotalEquipment, subtotalServices, gross, discountUsd: discount, totalUsd };
+  let cashDiscountAmount = 0;
+  let cashTotalUsd = totalUsd;
+  const rawCashVal = Number(cashOpts?.value) || 0;
+  if (cashOpts?.enabled && rawCashVal > 0 && totalUsd > 0) {
+    if (cashOpts.mode === 'fixed') {
+      cashDiscountAmount = round2(Math.min(totalUsd, Math.max(0, rawCashVal)));
+    } else {
+      const pct = Math.min(100, Math.max(0, rawCashVal));
+      cashDiscountAmount = round2(totalUsd * (pct / 100));
+    }
+    cashTotalUsd = round2(Math.max(0, totalUsd - cashDiscountAmount));
+  }
+
+  return {
+    subtotalEquipment,
+    subtotalServices,
+    gross,
+    discountUsd: discount,
+    totalUsd,
+    cashDiscountAmount,
+    cashTotalUsd,
+  };
 }
 
 export function formatUSD(amount: number): string {

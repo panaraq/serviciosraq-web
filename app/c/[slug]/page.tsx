@@ -23,9 +23,13 @@ export async function generateMetadata({
     };
   }
   const title = `Cotización ${quote.quoteNumber} · ${quote.clientName} | RAQ Servicios`;
+  const cashPart =
+    quote.cashDiscountEnabled && quote.cashDiscountAmount > 0
+      ? ` · En divisas ($): ${formatUSD(quote.cashTotalUsd)}`
+      : '';
   const description = `${
     quote.projectTitle || 'Propuesta Técnica y Comercial'
-  } · Total: ${formatUSD(quote.totalUsd)} (Exento de IVA — Puerto Libre)`;
+  } · Total: ${formatUSD(quote.totalUsd)}${cashPart} (Exento de IVA — Puerto Libre)`;
 
   return {
     title,

@@ -150,17 +150,27 @@ function ItemsTable({
 }
 
 export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
-  const totals = computeQuoteTotals(quote.items, quote.discountUsd);
+  const totals = computeQuoteTotals(quote.items, quote.discountUsd, {
+    enabled: quote.cashDiscountEnabled,
+    mode: quote.cashDiscountMode,
+    value: quote.cashDiscountValue,
+  });
   const equipmentItems = quote.items.filter((i) => i.type === 'equipment');
   const serviceItems = quote.items.filter((i) => i.type !== 'equipment');
   const shouldSeparate = quote.separateSections && (equipmentItems.length > 0 || serviceItems.length > 0);
 
+  const showWorkDesc = quote.workDescEnabled && Boolean(quote.projectSummary?.trim());
+  const turnkeyLines = quote.turnkeyEnabled ? splitLinesClean(quote.turnkeyText) : [];
   const paymentLines = quote.paymentEnabled ? splitLinesClean(quote.paymentText) : [];
   const conditionLines = quote.conditionsEnabled ? splitLinesClean(quote.conditionsText) : [];
   const warrantyLines = quote.warrantyEnabled ? splitLinesClean(quote.warrantyText) : [];
+  const showCashIncentive = quote.cashDiscountEnabled && totals.cashDiscountAmount > 0;
 
   const hasInfoBlocks =
-    paymentLines.length > 0 || conditionLines.length > 0 || warrantyLines.length > 0;
+    turnkeyLines.length > 0 ||
+    paymentLines.length > 0 ||
+    conditionLines.length > 0 ||
+    warrantyLines.length > 0;
 
   const h = quote.header;
 
@@ -184,8 +194,15 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
             <h1 className="text-lg sm:text-[21px] font-extrabold leading-tight mt-1 text-white">
               {quote.projectTitle || 'Cotización de Servicios y Soluciones Tecnológicas'}
             </h1>
-            <div className="hidden sm:inline-block print:inline-block mt-1.5 text-[11px] font-extrabold tracking-wider text-zinc-300">
-              COTIZACIÓN N° <span className="text-[#FF7E47]">{quote.quoteNumber}</span>
+            <div className="mt-1.5 flex flex-wrap items-center sm:justify-end gap-2">
+              <span className="hidden sm:inline-block print:inline-block text-[11px] font-extrabold tracking-wider text-zinc-300">
+                COTIZACIÓN N° <span className="text-[#FF7E47]">{quote.quoteNumber}</span>
+              </span>
+              {quote.turnkeyEnabled && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF4D00] text-white">
+                  ✓ Trabajo Llave en Mano
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -236,11 +253,11 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
 
       {/* CUERPO DEL DOCUMENTO */}
       <div className="quote-print-body px-5 py-6 sm:px-8 sm:py-7 space-y-6 flex-1">
-        {/* RESUMEN / DIAGNÓSTICO OPCIONAL */}
-        {quote.projectSummary?.trim() && (
+        {/* DESCRIPCIÓN DEL TRABAJO A REALIZAR (SOLO SI ESTÁ ACTIVADA Y TIENE TEXTO) */}
+        {showWorkDesc && (
           <section className="rounded-xl bg-[#F8F8FA] border border-zinc-200 border-l-4 border-l-[#FF4D00] p-4 break-inside-avoid">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#141416] mb-1">
-              Resumen y Alcance General
+              Descripción del Trabajo a Realizar
             </div>
             <p className="text-xs text-zinc-700 leading-relaxed whitespace-pre-line">
               {quote.projectSummary}
@@ -283,6 +300,20 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
         >
           {hasInfoBlocks && (
             <div className="space-y-3">
+              {turnkeyLines.length > 0 && (
+                <div className="rounded-xl bg-[#FFF6F0] border border-[#FF4D00]/40 p-4">
+                  <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#C2410C] mb-1.5">
+                    <span className="w-1 h-3.5 rounded-sm bg-[#FF4D00]" />
+                    Modalidad: Trabajo Llave en Mano · Sin Sorpresas
+                  </div>
+                  <div className="space-y-1 text-[11.5px] text-zinc-800 leading-relaxed">
+                    {turnkeyLines.map((line, i) => (
+                      <p key={i}>{line}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {paymentLines.length > 0 && (
                 <div className="rounded-xl bg-[#FAFAFB] border border-zinc-200 p-4">
                   <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#141416] mb-2">
@@ -391,6 +422,29 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
                   <strong className="text-white">
                     {formatBs(totals.totalUsd * quote.bcvRate)}
                   </strong>
+                </div>
+              )}
+
+              {/* INCENTIVO OPCIONAL POR PAGO EN DIVISAS ($) */}
+              {showCashIncentive && (
+                <div className="mt-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 p-3 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-300">
+                      Precio Especial en Divisas ($)
+                    </span>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200">
+                      {quote.cashDiscountMode === 'percent'
+                        ? `-${quote.cashDiscountValue}%`
+                        : `-${formatUSD(totals.cashDiscountAmount)}`}
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-emerald-300 tracking-tight">
+                    {formatUSD(totals.cashTotalUsd)}
+                  </div>
+                  <div className="text-[10px] text-emerald-100/85 leading-snug">
+                    Ahorras <strong>{formatUSD(totals.cashDiscountAmount)}</strong>
+                    {quote.cashDiscountNote ? ` · ${quote.cashDiscountNote}` : ''}
+                  </div>
                 </div>
               )}
             </div>

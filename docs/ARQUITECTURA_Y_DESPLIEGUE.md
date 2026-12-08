@@ -65,15 +65,16 @@ flowchart LR
 - `app/api/upload-logo/route.ts` y `app/api/upload-project-image/route.ts` — Endpoints autenticados para carga de imágenes.
 
 ### C. Mini Sistema Cotizador RAQ (`/admin/cotizador` + `/c/[slug]`)
-- `db/cotizador-schema.sql` — Esquema idempotente de las 4 tablas D1 (`cotizador_settings`, `cotizador_clients`, `cotizador_items`, `cotizador_quotes`) e índices para búsqueda por RIF/Cédula, Nombre, Fecha, Estado y Slug.
+- `db/cotizador-schema.sql` y `db/cotizador-migration-002.sql` — Esquema idempotente y migración aditiva de las 4 tablas D1 (`cotizador_settings`, `cotizador_clients`, `cotizador_items`, `cotizador_quotes`) e índices para búsqueda por RIF/Cédula, Nombre, Fecha, Estado y Slug.
 - `db/cotizador-seed.sql` — Configuración inicial (arranque en `COT-2026-0001`, datos fiscales Margarita Puerto Libre) + 8 ítems base de catálogo RAQ (editables/eliminables).
-- `lib/cotizador-types.ts` — Tipos TypeScript, cálculo compartido de subtotales (`computeQuoteTotals`), fecha actual en zona horaria Venezuela (`UTC-4`) y formateo USD/Bs.
+- `lib/cotizador-types.ts` — Tipos TypeScript, cálculo compartido de subtotales (`computeQuoteTotals`: descuento normal + incentivo opcional por pago en divisas `$`), fecha actual en zona horaria Venezuela (`UTC-4`) y formateo USD/Bs.
 - `lib/cotizador-db.ts` — Capa D1 100% parametrizada (`.bind(...)`), correlativo autoincremental sin colisiones y generación de `share_slug` único con entropía aleatoria.
 - `actions/cotizador.actions.ts` — Server actions protegidas con `hasEditorSession()`.
 - `app/admin/cotizador/page.tsx`, `layout.tsx`, `CotizadorApp.tsx` — App móvil/desktop **Dark Ops Express** con 5 secciones (*Nueva Cotización*, *Historial y Filtros*, *Clientes*, *Catálogo*, *Ajustes y Encabezado*) + manifiesto PWA `public/cotizador-manifest.json` para instalar en pantalla de inicio de iPhone/Android.
 - `components/QuoteDocument.tsx` — Plantilla ejecutiva oficial RAQ F2 usada en Vista Previa, Enlace Compartible e Impresión PDF (`@media print` Carta en `app/globals.css`). Maneja:
   - Desglose opcional `Equipos y Materiales` vs. `Servicios e Ingeniería` (cuando `separateSections = true`) o tabla unificada (`false`), sumando siempre en el Gran Total.
-  - Bloques 100% opcionales (`Formas de Pago`, `Condiciones Generales`, `Garantía`): si están desactivados o vacíos, no se renderizan.
+  - Doble modalidad de descuento: **Descuento normal (`$`)** que resta directo del total + **Incentivo opcional por pago en divisas (`$`)** (en `%` o monto fijo `$`) destacado aparte con el precio especial.
+  - Bloques 100% opcionales con interruptor ON/OFF (`Descripción del Trabajo a Realizar`, `Trabajo Llave en Mano · Sin Sorpresas`, `Formas de Pago`, `Condiciones Generales`, `Garantía`): si están desactivados o vacíos, no se renderizan.
   - Snapshot editable del encabezado y pie de página.
 - `app/c/[slug]/page.tsx` y `ShareClientActions.tsx` — Vista pública de solo lectura (`robots: noindex, nofollow`) del enlace compartible con botones **Descargar / PDF** y **Aprobar por WhatsApp**.
 
