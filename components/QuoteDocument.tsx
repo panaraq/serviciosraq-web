@@ -128,14 +128,16 @@ function ItemsTable({
             key={it.id || idx}
             className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 space-y-1"
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-extrabold text-[13px] text-[#141416] leading-snug">{it.name}</div>
-              <div className="font-extrabold text-[13px] text-[#FF4D00] whitespace-nowrap">
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <div className="font-extrabold text-[13px] text-[#141416] leading-snug min-w-0 break-words">
+                {it.name}
+              </div>
+              <div className="font-extrabold text-[13px] text-[#FF4D00] whitespace-nowrap shrink-0">
                 {formatUSD((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}
               </div>
             </div>
             {it.description && (
-              <p className="text-[11.5px] text-zinc-600 leading-relaxed whitespace-pre-line">
+              <p className="text-[11.5px] text-zinc-600 leading-relaxed whitespace-pre-line break-words">
                 {it.description}
               </p>
             )}
@@ -209,13 +211,13 @@ export function QuoteDocument({ quote }: { quote: CotizadorQuote }) {
 
         {/* BARRA DE METADATOS */}
         <div className="quote-print-meta mt-5 pt-4 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div>
+          <div className="min-w-0">
             <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-zinc-400">
               Cliente / Razón Social
             </div>
-            <div className="font-bold text-white mt-0.5 leading-snug">{quote.clientName}</div>
+            <div className="font-bold text-white mt-0.5 leading-snug break-words">{quote.clientName}</div>
             {quote.clientAddress && (
-              <div className="text-[11px] text-zinc-400 mt-0.5">{quote.clientAddress}</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 break-words">{quote.clientAddress}</div>
             )}
           </div>
 
