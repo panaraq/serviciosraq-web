@@ -164,6 +164,14 @@ function makeFreshDraft(s: CotizadorSettings): QuoteDraft {
   };
 }
 
+function normalizeDocKey(raw: string): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function normalizeDocDigits(raw: string): string {
+  return (raw || '').replace(/\D/g, '');
+}
+
 function statusPillClasses(status: QuoteStatus): string {
   switch (status) {
     case 'Aprobada':
@@ -196,6 +204,8 @@ export default function CotizadorApp() {
   const [lastSavedQuote, setLastSavedQuote] = useState<CotizadorQuote | null>(null);
   const [catalogQuickFilter, setCatalogQuickFilter] = useState<'all' | QuoteItemType>('all');
   const [showHeaderOverride, setShowHeaderOverride] = useState(false);
+  const [docFocused, setDocFocused] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
   const [previewQuote, setPreviewQuote] = useState<CotizadorQuote | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
@@ -309,25 +319,85 @@ export default function CotizadorApp() {
     }
   };
 
-  // --- MANEJO DE BORRADOR ---
-  const handleSelectSavedClient = (clientId: string) => {
-    if (!clientId) {
-      setDraft((prev) => ({ ...prev, clientId: null, saveClientToDirectory: true }));
-      return;
-    }
-    const found = clients.find((c) => c.id === clientId);
-    if (!found) return;
+  // --- MANEJO DE BORRADOR Y AUTOCOMPLETADO DE CLIENTE POR CÉDULA / RIF ---
+  const applyMatchedClient = (found: CotizadorClient, keepTypedDoc?: string) => {
     setDraft((prev) => ({
       ...prev,
       clientId: found.id,
+      clientDoc: keepTypedDoc !== undefined ? keepTypedDoc : found.docId,
       clientName: found.name,
-      clientDoc: found.docId,
       clientPhone: found.phone,
       clientAddress: found.address,
       clientEmail: found.email,
       saveClientToDirectory: false,
     }));
   };
+
+  const clearLinkedClient = () => {
+    setDraft((prev) => ({
+      ...prev,
+      clientId: null,
+      clientDoc: '',
+      clientName: '',
+      clientPhone: '',
+      clientAddress: '',
+      clientEmail: '',
+      saveClientToDirectory: true,
+    }));
+  };
+
+  const handleClientDocChange = (rawValue: string) => {
+    const key = normalizeDocKey(rawValue);
+    const digits = normalizeDocDigits(rawValue);
+
+    let exact: CotizadorClient | undefined;
+    if (key.length >= 5) {
+      exact = clients.find((c) => c.docId && normalizeDocKey(c.docId) === key);
+    }
+    if (!exact && digits.length >= 6) {
+      const digitMatches = clients.filter(
+        (c) => c.docId && normalizeDocDigits(c.docId) === digits
+      );
+      if (digitMatches.length === 1) {
+        exact = digitMatches[0];
+      }
+    }
+
+    if (exact) {
+      applyMatchedClient(exact, rawValue);
+      return;
+    }
+
+    setDraft((prev) => ({
+      ...prev,
+      clientDoc: rawValue,
+      // Si cambió la cédula/RIF y ya no coincide con el cliente enlazado, se desvincula para permitir cliente nuevo
+      clientId: prev.clientId ? null : prev.clientId,
+      saveClientToDirectory: prev.clientId ? true : prev.saveClientToDirectory,
+    }));
+  };
+
+  const docSuggestions = useMemo(() => {
+    const key = normalizeDocKey(draft.clientDoc);
+    if (key.length < 2) return [];
+    const digits = normalizeDocDigits(draft.clientDoc);
+    return clients
+      .filter((c) => {
+        if (!c.docId) return false;
+        const cKey = normalizeDocKey(c.docId);
+        const cDigits = normalizeDocDigits(c.docId);
+        return cKey.includes(key) || (digits.length >= 2 && cDigits.includes(digits));
+      })
+      .slice(0, 6);
+  }, [clients, draft.clientDoc]);
+
+  const nameSuggestions = useMemo(() => {
+    const q = draft.clientName.trim().toLowerCase();
+    if (q.length < 2 || draft.clientId) return [];
+    return clients
+      .filter((c) => c.name.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [clients, draft.clientName, draft.clientId]);
 
   const handleAddCatalogToDraft = (item: CotizadorCatalogItem) => {
     setDraft((prev) => ({
@@ -1014,45 +1084,111 @@ export default function CotizadorApp() {
                 </div>
               </div>
 
-              {/* CLIENTE */}
+              {/* CLIENTE (PRIMERO CÉDULA/RIF CON AUTOCOMPLETADO AUTOMÁTICO) */}
               <div className="pt-2 border-t border-white/[0.06] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className={`${labelCls} mb-0 text-[#FF7E47]`}>Datos del Cliente</label>
-                  {clients.length > 0 && (
-                    <select
-                      className="bg-[#0D0E12] border border-white/15 rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-200 focus:border-[#FF4D00] focus:outline-none max-w-full"
-                      value={draft.clientId || ''}
-                      onChange={(e) => handleSelectSavedClient(e.target.value)}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className={`${labelCls} mb-0 text-[#FF7E47]`}>Datos del Cliente</label>
+                    {draft.clientId ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
+                        <Check size={12} />
+                        <span>Cliente encontrado y autocompletado</span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-zinc-500">
+                        Escribe la Cédula o RIF para buscar y autocompletar automáticamente
+                      </span>
+                    )}
+                  </div>
+                  {draft.clientId && (
+                    <button
+                      type="button"
+                      onClick={clearLinkedClient}
+                      className="text-[11px] font-bold text-zinc-400 hover:text-white underline underline-offset-2"
                     >
-                      <option value="">-- Elegir cliente guardado ({clients.length}) --</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} {c.docId ? `(${c.docId})` : ''}
-                        </option>
-                      ))}
-                    </select>
+                      Limpiar cliente
+                    </button>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className="sm:col-span-2">
+                  {/* 1. RIF O CÉDULA PRIMERO */}
+                  <div className="relative">
+                    <label className={labelCls}>RIF o Cédula (Buscar / Autocompletar)</label>
+                    <div className="relative">
+                      <Search
+                        size={14}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
+                      />
+                      <input
+                        className={`${inputCls} pl-9`}
+                        placeholder="Ej. V-18443089 / J-31420988-2"
+                        value={draft.clientDoc}
+                        onFocus={() => setDocFocused(true)}
+                        onBlur={() => setTimeout(() => setDocFocused(false), 150)}
+                        onChange={(e) => handleClientDocChange(e.target.value)}
+                      />
+                    </div>
+                    {docFocused && docSuggestions.length > 0 && !draft.clientId && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-[#1A1C24] border border-[#FF4D00]/40 shadow-2xl overflow-hidden">
+                        {docSuggestions.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              applyMatchedClient(c);
+                              setDocFocused(false);
+                            }}
+                            className="w-full text-left px-3.5 py-2.5 hover:bg-[#FF4D00]/15 border-b border-white/[0.06] last:border-b-0 transition-colors"
+                          >
+                            <div className="text-xs font-extrabold text-[#FF7E47]">{c.docId}</div>
+                            <div className="text-xs font-bold text-white truncate">{c.name}</div>
+                            {c.phone && (
+                              <div className="text-[11px] text-zinc-400">{c.phone}</div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2. NOMBRE / RAZÓN SOCIAL */}
+                  <div className="sm:col-span-2 relative">
                     <label className={labelCls}>Nombre / Razón Social *</label>
                     <input
                       className={inputCls}
-                      placeholder="Ej. Condominio Costa Azul / María Gómez"
+                      placeholder="Se autocompleta con Cédula/RIF o escribe nombre..."
                       value={draft.clientName}
+                      onFocus={() => setNameFocused(true)}
+                      onBlur={() => setTimeout(() => setNameFocused(false), 150)}
                       onChange={(e) => setDraft((p) => ({ ...p, clientName: e.target.value }))}
                     />
+                    {nameFocused && nameSuggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-[#1A1C24] border border-white/15 shadow-2xl overflow-hidden">
+                        {nameSuggestions.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              applyMatchedClient(c);
+                              setNameFocused(false);
+                            }}
+                            className="w-full text-left px-3.5 py-2.5 hover:bg-[#FF4D00]/15 border-b border-white/[0.06] last:border-b-0 transition-colors"
+                          >
+                            <div className="text-xs font-extrabold text-white">{c.name}</div>
+                            <div className="text-[11px] text-zinc-400">
+                              {[c.docId, c.phone, c.address].filter(Boolean).join(' · ') ||
+                                'Cliente guardado'}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <label className={labelCls}>RIF o Cédula</label>
-                    <input
-                      className={inputCls}
-                      placeholder="J-31420988-2 / V-19..."
-                      value={draft.clientDoc}
-                      onChange={(e) => setDraft((p) => ({ ...p, clientDoc: e.target.value }))}
-                    />
-                  </div>
+
+                  {/* 3. WHATSAPP / TELÉFONO */}
                   <div>
                     <label className={labelCls}>WhatsApp / Teléfono</label>
                     <input
@@ -1062,6 +1198,8 @@ export default function CotizadorApp() {
                       onChange={(e) => setDraft((p) => ({ ...p, clientPhone: e.target.value }))}
                     />
                   </div>
+
+                  {/* 4. DIRECCIÓN Y GUARDAR EN DIRECTORIO */}
                   <div className="sm:col-span-2">
                     <label className={labelCls}>Dirección / Zona (Opcional)</label>
                     <input
