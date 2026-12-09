@@ -842,9 +842,11 @@ export default function CotizadorApp() {
   };
 
   const inputCls =
-    'w-full bg-[#0D0E12] border border-white/12 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-[#FF4D00] focus:outline-none transition-colors';
+    'w-full min-w-0 max-w-full min-h-[44px] bg-[#0D0E12] border border-white/12 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-[#FF4D00] focus:outline-none transition-colors';
+  const compactInputCls =
+    'w-full min-w-0 max-w-full min-h-[44px] bg-[#0D0E12] border border-white/12 rounded-xl px-2.5 sm:px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-[#FF4D00] focus:outline-none transition-colors';
   const labelCls =
-    'block text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5';
+    'block text-[10.5px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5 leading-tight';
 
   const quickCatalog = useMemo(
     () =>
@@ -885,7 +887,7 @@ export default function CotizadorApp() {
   ];
 
   return (
-    <div className="quote-print-page min-h-screen bg-[#0D0E12] text-white pb-24 sm:pb-14">
+    <div className="quote-print-page min-h-screen bg-[#0D0E12] text-white pb-28 sm:pb-14">
       {/* BARRA SUPERIOR FIJA */}
       <header className="no-print sticky top-0 z-40 bg-[#0D0E12]/92 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -1047,8 +1049,8 @@ export default function CotizadorApp() {
               </div>
 
               {/* FECHA, VALIDEZ, ESTADO */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div className="min-w-0">
                   <label className={labelCls}>Fecha de Emisión</label>
                   <input
                     type="date"
@@ -1057,7 +1059,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setDraft((p) => ({ ...p, issueDate: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Validez de la Oferta</label>
                   <input
                     className={inputCls}
@@ -1066,7 +1068,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setDraft((p) => ({ ...p, validity: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Estado</label>
                   <select
                     className={inputCls}
@@ -1111,10 +1113,10 @@ export default function CotizadorApp() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                   {/* 1. RIF O CÉDULA PRIMERO */}
-                  <div className="relative">
-                    <label className={labelCls}>RIF o Cédula (Buscar / Autocompletar)</label>
+                  <div className="relative min-w-0">
+                    <label className={labelCls}>RIF o Cédula</label>
                     <div className="relative">
                       <Search
                         size={14}
@@ -1122,7 +1124,7 @@ export default function CotizadorApp() {
                       />
                       <input
                         className={`${inputCls} pl-9`}
-                        placeholder="Ej. V-18443089 / J-31420988-2"
+                        placeholder="V-18443089 / J-31420988-2"
                         value={draft.clientDoc}
                         onFocus={() => setDocFocused(true)}
                         onBlur={() => setTimeout(() => setDocFocused(false), 150)}
@@ -1154,7 +1156,7 @@ export default function CotizadorApp() {
                   </div>
 
                   {/* 2. NOMBRE / RAZÓN SOCIAL */}
-                  <div className="sm:col-span-2 relative">
+                  <div className="sm:col-span-2 relative min-w-0">
                     <label className={labelCls}>Nombre / Razón Social *</label>
                     <input
                       className={inputCls}
@@ -1189,7 +1191,7 @@ export default function CotizadorApp() {
                   </div>
 
                   {/* 3. WHATSAPP / TELÉFONO */}
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelCls}>WhatsApp / Teléfono</label>
                     <input
                       className={inputCls}
@@ -1200,7 +1202,7 @@ export default function CotizadorApp() {
                   </div>
 
                   {/* 4. DIRECCIÓN Y GUARDAR EN DIRECTORIO */}
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2 min-w-0">
                     <label className={labelCls}>Dirección / Zona (Opcional)</label>
                     <input
                       className={inputCls}
@@ -1209,7 +1211,7 @@ export default function CotizadorApp() {
                       onChange={(e) => setDraft((p) => ({ ...p, clientAddress: e.target.value }))}
                     />
                   </div>
-                  <div className="sm:col-span-2 flex items-end pb-1">
+                  <div className="sm:col-span-2 flex items-center sm:min-h-[44px]">
                     <label className="inline-flex items-center gap-2.5 text-xs font-bold text-zinc-300 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1398,15 +1400,15 @@ export default function CotizadorApp() {
                         key={item.id}
                         type="button"
                         onClick={() => handleAddCatalogToDraft(item)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                        className={`inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
                           item.itemType === 'equipment'
                             ? 'bg-[#FF4D00]/12 border-[#FF4D00]/35 text-[#FF9466] hover:bg-[#FF4D00] hover:text-white'
                             : 'bg-sky-500/12 border-sky-400/35 text-sky-300 hover:bg-sky-500 hover:text-white'
                         }`}
                       >
-                        <Plus size={12} />
-                        <span>{item.name}</span>
-                        <span className="opacity-80 font-extrabold">
+                        <Plus size={12} className="shrink-0" />
+                        <span className="truncate">{item.name}</span>
+                        <span className="opacity-80 font-extrabold shrink-0">
                           ({formatUSD(item.unitPrice)})
                         </span>
                       </button>
@@ -1416,25 +1418,25 @@ export default function CotizadorApp() {
               )}
 
               {/* BOTONES AGREGAR EQUIPO / SERVICIO MANUAL */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-white/[0.08]">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-300">
                   Ítems en esta Cotización ({draft.items.length})
                 </span>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => handleAddBlankLine('equipment')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FF4D00]/15 border border-[#FF4D00]/40 text-[#FF7E47] hover:bg-[#FF4D00] hover:text-white text-xs font-extrabold transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#FF4D00]/15 border border-[#FF4D00]/40 text-[#FF7E47] hover:bg-[#FF4D00] hover:text-white text-xs font-extrabold transition-colors"
                   >
-                    <Cpu size={14} />
-                    <span>+ Equipo / Material</span>
+                    <Cpu size={14} className="shrink-0" />
+                    <span>+ Equipo</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAddBlankLine('service')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 hover:bg-sky-500 hover:text-white text-xs font-extrabold transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 hover:bg-sky-500 hover:text-white text-xs font-extrabold transition-colors"
                   >
-                    <Wrench size={14} />
+                    <Wrench size={14} className="shrink-0" />
                     <span>+ Servicio</span>
                   </button>
                 </div>
@@ -1521,8 +1523,8 @@ export default function CotizadorApp() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                          <div className="sm:col-span-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="sm:col-span-6 min-w-0">
                             <label className={labelCls}>Nombre del Ítem</label>
                             <input
                               className={inputCls}
@@ -1535,36 +1537,36 @@ export default function CotizadorApp() {
                               onChange={(e) => updateLine(idx, { name: e.target.value })}
                             />
                           </div>
-                          <div className="grid grid-cols-3 sm:col-span-6 gap-2">
-                            <div>
+                          <div className="grid grid-cols-3 sm:col-span-6 gap-2 items-end">
+                            <div className="min-w-0">
                               <label className={labelCls}>Cant.</label>
                               <input
                                 type="number"
                                 min="0"
                                 step="any"
-                                className={inputCls}
+                                className={compactInputCls}
                                 value={line.qty}
                                 onChange={(e) =>
                                   updateLine(idx, { qty: parseFloat(e.target.value) || 0 })
                                 }
                               />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <label className={labelCls}>Unidad</label>
                               <input
-                                className={inputCls}
+                                className={compactInputCls}
                                 placeholder="und."
                                 value={line.unit}
                                 onChange={(e) => updateLine(idx, { unit: e.target.value })}
                               />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <label className={labelCls}>P. Unit ($)</label>
                               <input
                                 type="number"
                                 min="0"
                                 step="any"
-                                className={inputCls}
+                                className={compactInputCls}
                                 value={line.unitPrice}
                                 onChange={(e) =>
                                   updateLine(idx, { unitPrice: parseFloat(e.target.value) || 0 })
@@ -1601,8 +1603,8 @@ export default function CotizadorApp() {
               {/* DESCUENTOS (NORMAL + INCENTIVO DIVISAS $) Y TASA BCV OPCIONAL */}
               <div className="pt-3 border-t border-white/[0.08] space-y-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                  <div>
-                    <label className={labelCls}>Descuento Normal ($ USD · resta directo)</label>
+                  <div className="min-w-0">
+                    <label className={labelCls}>Descuento Normal ($ USD)</label>
                     <input
                       type="number"
                       min="0"
@@ -1617,7 +1619,7 @@ export default function CotizadorApp() {
                       }
                     />
                   </div>
-                  <div className="flex items-center justify-between sm:justify-start gap-3 pb-2">
+                  <div className="flex items-center justify-between sm:justify-start gap-3 sm:min-h-[44px]">
                     <Toggle
                       active={draft.showBs}
                       onChange={(v) => setDraft((p) => ({ ...p, showBs: v }))}
@@ -1627,7 +1629,7 @@ export default function CotizadorApp() {
                     </span>
                   </div>
                   {draft.showBs && (
-                    <div>
+                    <div className="min-w-0">
                       <label className={labelCls}>Tasa BCV del Día (Bs./USD)</label>
                       <input
                         type="number"
@@ -1676,8 +1678,8 @@ export default function CotizadorApp() {
                   </div>
 
                   {draft.cashDiscountEnabled && (
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end pt-1">
-                      <div className="sm:col-span-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
+                      <div className="sm:col-span-3 min-w-0">
                         <label className={labelCls}>Tipo de Incentivo</label>
                         <div className="grid grid-cols-2 gap-1.5">
                           <button
@@ -1685,7 +1687,7 @@ export default function CotizadorApp() {
                             onClick={() =>
                               setDraft((p) => ({ ...p, cashDiscountMode: 'percent' }))
                             }
-                            className={`py-2 rounded-xl text-xs font-extrabold border ${
+                            className={`min-h-[44px] rounded-xl text-xs font-extrabold border ${
                               draft.cashDiscountMode === 'percent'
                                 ? 'bg-emerald-600 text-white border-emerald-500'
                                 : 'bg-[#14151B] text-zinc-400 border-white/12'
@@ -1696,7 +1698,7 @@ export default function CotizadorApp() {
                           <button
                             type="button"
                             onClick={() => setDraft((p) => ({ ...p, cashDiscountMode: 'fixed' }))}
-                            className={`py-2 rounded-xl text-xs font-extrabold border ${
+                            className={`min-h-[44px] rounded-xl text-xs font-extrabold border ${
                               draft.cashDiscountMode === 'fixed'
                                 ? 'bg-emerald-600 text-white border-emerald-500'
                                 : 'bg-[#14151B] text-zinc-400 border-white/12'
@@ -1706,7 +1708,7 @@ export default function CotizadorApp() {
                           </button>
                         </div>
                       </div>
-                      <div className="sm:col-span-2">
+                      <div className="sm:col-span-2 min-w-0">
                         <label className={labelCls}>
                           {draft.cashDiscountMode === 'percent' ? 'Porcentaje (%)' : 'Descuento ($)'}
                         </label>
@@ -1724,7 +1726,7 @@ export default function CotizadorApp() {
                           }
                         />
                       </div>
-                      <div className="sm:col-span-5">
+                      <div className="sm:col-span-5 min-w-0">
                         <label className={labelCls}>Nota visible del incentivo</label>
                         <input
                           className={inputCls}
@@ -1735,7 +1737,7 @@ export default function CotizadorApp() {
                           }
                         />
                       </div>
-                      <div className="sm:col-span-2 sm:text-right">
+                      <div className="sm:col-span-2 flex sm:flex-col items-center sm:items-end justify-between sm:justify-center sm:min-h-[44px]">
                         <div className="text-[10px] font-bold uppercase text-emerald-400">
                           En Divisas ($)
                         </div>
@@ -2087,8 +2089,8 @@ export default function CotizadorApp() {
               </div>
 
               {histBucket === 'rango' && (
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-end">
+                  <div className="min-w-0">
                     <label className={labelCls}>Desde</label>
                     <input
                       type="date"
@@ -2097,7 +2099,7 @@ export default function CotizadorApp() {
                       onChange={(e) => setHistFrom(e.target.value)}
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className={labelCls}>Hasta</label>
                     <input
                       type="date"
@@ -2363,17 +2365,8 @@ export default function CotizadorApp() {
                 )}
               </div>
 
-              <div>
-                <label className={labelCls}>Nombre / Razón Social *</label>
-                <input
-                  className={inputCls}
-                  required
-                  value={clientForm.name}
-                  onChange={(e) => setClientForm((p) => ({ ...p, name: e.target.value }))}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div className="min-w-0">
                   <label className={labelCls}>RIF o Cédula</label>
                   <input
                     className={inputCls}
@@ -2382,7 +2375,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setClientForm((p) => ({ ...p, docId: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>WhatsApp / Teléfono</label>
                   <input
                     className={inputCls}
@@ -2391,6 +2384,15 @@ export default function CotizadorApp() {
                     onChange={(e) => setClientForm((p) => ({ ...p, phone: e.target.value }))}
                   />
                 </div>
+              </div>
+              <div>
+                <label className={labelCls}>Nombre / Razón Social *</label>
+                <input
+                  className={inputCls}
+                  required
+                  value={clientForm.name}
+                  onChange={(e) => setClientForm((p) => ({ ...p, name: e.target.value }))}
+                />
               </div>
               <div>
                 <label className={labelCls}>Dirección / Condominio / Zona</label>
@@ -2581,8 +2583,8 @@ export default function CotizadorApp() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <div className="min-w-0">
                   <label className={labelCls}>Categoría</label>
                   <input
                     className={inputCls}
@@ -2590,7 +2592,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setCatForm((p) => ({ ...p, category: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Unidad</label>
                   <input
                     className={inputCls}
@@ -2599,7 +2601,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setCatForm((p) => ({ ...p, unit: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Precio ($)</label>
                   <input
                     type="number"
@@ -2730,16 +2732,16 @@ export default function CotizadorApp() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className={labelCls}>Etiqueta Superior del Encabezado (Kicker)</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+                <div className="min-w-0">
+                  <label className={labelCls}>Etiqueta Superior (Kicker)</label>
                   <input
                     className={inputCls}
                     value={settings.kicker}
                     onChange={(e) => setSettings((p) => ({ ...p, kicker: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Nombre Comercial</label>
                   <input
                     className={inputCls}
@@ -2747,7 +2749,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, brandName: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Razón Social</label>
                   <input
                     className={inputCls}
@@ -2755,7 +2757,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, legalName: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>RIF</label>
                   <input
                     className={inputCls}
@@ -2763,15 +2765,15 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, rif: e.target.value }))}
                   />
                 </div>
-                <div>
-                  <label className={labelCls}>Especialista / Firma en Encabezado</label>
+                <div className="min-w-0">
+                  <label className={labelCls}>Especialista / Firma</label>
                   <input
                     className={inputCls}
                     value={settings.specialistName}
                     onChange={(e) => setSettings((p) => ({ ...p, specialistName: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Ubicación / Dirección</label>
                   <input
                     className={inputCls}
@@ -2779,7 +2781,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, location: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Teléfono Principal</label>
                   <input
                     className={inputCls}
@@ -2787,7 +2789,7 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, phonePrimary: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Teléfono Secundario</label>
                   <input
                     className={inputCls}
@@ -2795,15 +2797,15 @@ export default function CotizadorApp() {
                     onChange={(e) => setSettings((p) => ({ ...p, phoneSecondary: e.target.value }))}
                   />
                 </div>
-                <div>
-                  <label className={labelCls}>WhatsApp para Aprobaciones (sin +, ej. 58424...)</label>
+                <div className="min-w-0">
+                  <label className={labelCls}>WhatsApp Aprobaciones (sin +)</label>
                   <input
                     className={inputCls}
                     value={settings.whatsappNumber}
                     onChange={(e) => setSettings((p) => ({ ...p, whatsappNumber: e.target.value }))}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className={labelCls}>Correo Corporativo</label>
                   <input
                     className={inputCls}
@@ -2853,7 +2855,7 @@ export default function CotizadorApp() {
                 Correlativo Automático y Textos por Defecto
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 items-end">
                 <div>
                   <label className={labelCls}>Prefijo Correlativo</label>
                   <input
@@ -3002,7 +3004,7 @@ export default function CotizadorApp() {
                     }
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                   <div>
                     <label className={labelCls}>Modo Base</label>
                     <select
@@ -3062,8 +3064,8 @@ export default function CotizadorApp() {
         )}
       </main>
 
-      {/* BARRA INFERIOR MÓVIL TIPO APP PWA */}
-      <nav className="no-print sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0D0E12]/95 backdrop-blur-xl border-t border-white/10 px-2 py-2">
+      {/* BARRA INFERIOR MÓVIL TIPO APP PWA (CON SAFE-AREA IPHONE) */}
+      <nav className="no-print sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0D0E12]/95 backdrop-blur-xl border-t border-white/10 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-5 gap-1">
           {navItems.map((n) => (
             <button

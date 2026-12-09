@@ -55,7 +55,7 @@ export function ShareClientActions({
   };
 
   return (
-    <div className="no-print sticky bottom-0 z-30 bg-[#0D0E12]/95 backdrop-blur-xl border-t border-white/10 px-4 py-3 mt-6">
+    <div className="no-print sticky bottom-0 z-30 bg-[#0D0E12]/95 backdrop-blur-xl border-t border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] mt-6">
       <div className="max-w-[820px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
         <div className="hidden sm:block text-xs text-zinc-400">
           Cotización oficial <strong className="text-white">{quoteNumber}</strong> ·{' '}
