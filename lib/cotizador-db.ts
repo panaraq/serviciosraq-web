@@ -442,13 +442,13 @@ export async function getCotizadorQuoteBySlug(slug: string): Promise<CotizadorQu
   const db = getD1();
   if (!db || !slug) return null;
   const cleanSlug = slug.trim().toLowerCase();
+  // 1 sola lectura rápida sin escrituras ni consulta redundante a settings (la cotización ya guarda su header_json)
   const row = await db
     .prepare('SELECT * FROM cotizador_quotes WHERE LOWER(share_slug) = ? LIMIT 1')
     .bind(cleanSlug)
     .first();
   if (!row) return null;
-  const settings = await getCotizadorSettings();
-  return mapQuote(row, extractHeaderSnapshot(settings));
+  return mapQuote(row, extractHeaderSnapshot(DEFAULT_COTIZADOR_SETTINGS));
 }
 
 export async function saveCotizadorQuote(

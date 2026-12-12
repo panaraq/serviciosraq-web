@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getCotizadorQuoteBySlug } from '@/lib/cotizador-db';
@@ -9,13 +9,16 @@ import { ShareClientActions } from './ShareClientActions';
 
 export const dynamic = 'force-dynamic';
 
+// Deduplica la lectura D1 entre generateMetadata() y el render de la página en la misma petición
+const getCachedQuote = cache(async (slug: string) => getCotizadorQuoteBySlug(slug));
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const quote = await getCotizadorQuoteBySlug(slug);
+  const quote = await getCachedQuote(slug);
   if (!quote) {
     return {
       title: 'Cotización no encontrada | RAQ Servicios',
@@ -42,7 +45,9 @@ export async function generateMetadata({
       siteName: 'RAQ Servicios · Cotizaciones',
       images: [
         {
-          url: '/og-cotizacion-raq.png',
+          url: 'https://www.serviciosraq.com/og-cotizacion-raq.jpg',
+          secureUrl: 'https://www.serviciosraq.com/og-cotizacion-raq.jpg',
+          type: 'image/jpeg',
           width: 1200,
           height: 630,
           alt: `Cotización ${quote.quoteNumber} · RAQ Servicios`,
@@ -55,7 +60,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title,
       description,
-      images: ['/og-cotizacion-raq.png'],
+      images: ['https://www.serviciosraq.com/og-cotizacion-raq.jpg'],
     },
   };
 }
@@ -69,7 +74,7 @@ export default async function PublicShareQuotePage({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const quote = await getCotizadorQuoteBySlug(slug);
+  const quote = await getCachedQuote(slug);
 
   if (!quote) {
     return (
